@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0c203e" />
+    <title>Skyrend · Arcade</title>
+    <link rel="stylesheet" href="../shared/arc.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas
+      id="world"
+      aria-label="Dragon flight. Drag to steer. Press Space or tap Pulse to reflect fireballs."
+    ></canvas>
+    <nav>
+      <a href="../../" aria-label="All games"
+        ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+      ></a>
+      <button id="sound" aria-label="Sound"></button>
+      <button id="pause" hidden aria-label="Pause">
+        <svg viewBox="0 0 24 24">
+          <path stroke-width="4" d="M8 5v14M16 5v14" />
+        </svg>
+      </button>
+    </nav>
+    <section id="home">
+      <div class="crest">
+        <small>✧ &nbsp; The skyborne trials &nbsp; ✧</small>
+        <h1>SKYREND</h1>
+      </div>
+      <div class="go">
+        <p>
+          Fly a dragon through the floating isles.<br />Turn the titans’ fire
+          against them.
+        </p>
+        <button id="launch" class="primary">Take flight</button>
+        <div>
+          <button id="daily">Daily flight</button
+          ><button id="guide">How to play</button>
+        </div>
+      </div>
+    </section>
+    <section id="hud" hidden>
+      <div class="boss">
+        <small id="stage"></small><strong id="title"></strong>
+        <div class="bar"><div id="bar"></div></div>
+      </div>
+      <div id="message" role="status"></div>
+      <div class="kit">
+        <div id="life" aria-label="Health"></div>
+        <div id="points"></div>
+        <div id="items"></div>
+      </div>
+      <button id="pulse">
+        <svg viewBox="0 0 32 32">
+          <path
+            d="M5 13a11 11 0 0 1 22 0M1 9a16 16 0 0 1 30 0M16 10l6 9-6 9-6-9Z"
+          /></svg
+        ><span id="ready">Pulse</span>
+      </button>
+      <div id="hint"></div>
+    </section>
+    <dialog id="modal" aria-label="Flight options"></dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

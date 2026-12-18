@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Arcade · Ravi</title>
-  <link rel="stylesheet" href="arcade.css?v=7" />
+  <link rel="stylesheet" href="arcade.css?v=8" />
   <header>
     <svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M10 3H26Q31 3 34 19Q35 27 24 18H12Q1 27 2 19Q5 3 10 3Z" />
@@ -15,10 +15,32 @@
   <main>
     <h1>Choose a game</h1>
     <div class="games">
+      <a id="skyrend" href="./games/skyrend/">
+        <canvas width="800" height="480" aria-hidden="true"></canvas>
+        <section>
+          <small><b>NEW</b> DRAGON FLIGHT</small>
+          <h2>Skyrend</h2>
+          <p>
+            Ride a dragon into battle. Send fireballs back at three sky titans
+            and claim their powers.
+          </p>
+        </section>
+      </a>
+      <a id="purradox" href="./games/purradox/">
+        <canvas width="800" height="480" aria-hidden="true"></canvas>
+        <section>
+          <small><b>NEW</b> TIME-LOOP PUZZLE</small>
+          <h2>Purradox</h2>
+          <p>
+            Team up with your past selves to sneak through a clockwork museum
+            and steal the golden fish.
+          </p>
+        </section>
+      </a>
       <a id="bankshot" href="./games/bankshot/">
         <canvas width="800" height="480" aria-hidden="true"></canvas>
         <section>
-          <small>NEW / STREET BASKETBALL</small>
+          <small>STREET BASKETBALL</small>
           <h2>Bankshot</h2>
           <p>
             Fake out defenders, bank shots off the glass and sink rainbows
@@ -88,6 +110,7 @@
       </a>
     </div>
   </main>
+  <script type="module" src="night.js"></script>
   <script type="module" src="games/bankshot/cover.js?v=hoops1"></script>
   <script type="module" src="arcade.js"></script>
 </html>

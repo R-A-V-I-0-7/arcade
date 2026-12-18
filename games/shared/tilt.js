@@ -158,7 +158,11 @@ export function tilt(game) {
             ? "Lean left or right, then return to center for the next choice. Tap Apply to confirm."
             : echo
               ? "Tilt in any direction to move. Tap ◎ to ping."
-              : "Tilt left or right to steer. Tap Tilt ✓ to recenter.",
+              : game === "purradox"
+                ? "Lean to step. Return to neutral to stop."
+                : game === "skyrend"
+                  ? "Lean in any direction to fly. Tap Pulse to reflect shots."
+                  : "Tilt left or right to steer. Tap Tilt ✓ to recenter.",
         );
     }
     if (!frame) {

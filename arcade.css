@@ -60,7 +60,8 @@ section {
   position: relative;
 }
 section:after {
-  content: "▶";
+  content: "▶︎";
+  font-family: Arial, sans-serif;
   position: absolute;
   right: 23px;
   top: 23px;
@@ -183,4 +184,27 @@ p {
   #bankshot canvas {
     height: auto;
   }
+}
+
+#purradox {
+  --tone: #ffd989;
+  background: linear-gradient(115deg, #271d41, #15152e);
+}
+#skyrend {
+  --tone: #91fff0;
+  background: linear-gradient(115deg, #10314a, #121932);
+}
+:is(#skyrend, #purradox) small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(9px, 2.5vw, 11px);
+  letter-spacing: 1.4px;
+}
+small b {
+  padding: 4px 7px;
+  letter-spacing: 1px;
+  background: var(--tone);
+  color: #101b2b;
+  border-radius: 6px;
 }

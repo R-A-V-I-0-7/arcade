@@ -6,6 +6,9 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 ## Games
 
+- [Skyrend](games/skyrend/) — Fly a dragon, reflect fireballs and build a collection of relics over a three-titan trial.
+- [Purradox](games/purradox/) — Record your past selves to pull off eight clockwork museum heists and a new maze each day.
+
 - [Bankshot](games/bankshot/) — Street basketball. Fake out defenders, play the glass and hit rainbow shots on three rooftop courts.
 
 - [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Use A/D, the arrow keys or touch.
@@ -13,6 +16,22 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
 - [ECHO](games/echo/index.html) — Navigate a fading maze with sonar. Move with arrows, WASD or touch. Press Space or tap the sonar control. Browser Back returns to the arcade.
+
+## Skyrend
+
+Drag anywhere, tilt the phone or use arrows or WASD. The dragon fires automatically. Stay under the titan’s eye to land hits. Only the bright stone between your wings takes damage. Tap Pulse or press Space as fireballs approach the gold ring. A pulse reflects shots for half a second. Near misses shorten the cooldown. Move clear of red lightning lanes.
+
+Each titan offers a choice of relics until you have all eight. Defeat three titans to win, then continue into a harder cycle to improve your score. Daily flight gives everyone the same patterns and relic offers for the UTC day. Retry repeats a seed. New flight rolls another. Best scores are local to the browser.
+
+Flight and combat run at 120 Hz in flight.js. The skies, articulated creatures and visual effects live in sky.js, creatures.js and paint.js. The controller in main.js handles touch, sound, UI and fixed simulation steps.
+
+## Purradox
+
+Tap a tile to walk a clear route. Swipe, tilt or use WASD or arrows to move one tile at a time. A move advances all cats by one beat. Stand on a lettered plate and tap Rewind (R or Space). Your double replays that path and holds the switch. Tap Wait (E or period) to sync with doubles or wait for a solid laser to become dotted. Undo (U or Backspace) removes the last step. Undo at the start removes the most recent recording and restores its path.
+
+Reach the golden fish to clear the vault. Collect both gems in the final timeline for three stars. Your doubles can pick them up, too. Try to lower your total beats across all paths. The daily maze changes at midnight UTC. Stars and personal records stay in your browser.
+
+Vaults, pathfinding and playback are in vaults.js. The seeded daily maze generator is in maze.js. Art and animation live in art.js. Browser controls are in main.js. Both new games share audio, canvas sizing, input and dialog helpers in games/shared/arc.js. Run `npm test` to check the deterministic simulations, including a search for perfect routes in all vaults and 365 daily layouts.
 
 ## Bankshot
 
@@ -35,7 +54,7 @@ Run `npm test` with Node 22+ for the simulation tests. The game uses a simplifie
 
 ## Adding games
 
-Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js and games/ in the static deployment. The separately hosted snapshot does not update with GitHub Pages.
+Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js, night.js and games/ in the static deployment. The separately hosted snapshot does not update with GitHub Pages.
 
 ## Action games
 
@@ -51,6 +70,8 @@ The deterministic physics and traffic model in physics.js is separate from the T
 
 Open the hosted arcade over HTTPS on a phone. Tap Tilt once and keep your phone steady until the check mark appears. Tap the checked button to recenter or turn tilt off. Rotate the screen and hold still to recalibrate. The preference is shared across the arcade on this browser. Browsers that require explicit permission may need a tap in each game.
 
+- Skyrend and Purradox use both axes. In Purradox, return to center to stop walking. In Skyrend, tap Pulse to reflect incoming shots.
+- Bankshot uses left/right tilt to aim.
 - Afterglow, Powder and Selene use left/right tilt. Keep using the buttons for drift, boost and thrust.
 - ECHO uses both axes. Tilt the top edge away to move up, and tap the sonar button to ping.
 - Peak Hour uses left/right tilt to browse enabled actions. Return to center between choices and tap Apply to confirm. Nothing is purchased automatically.

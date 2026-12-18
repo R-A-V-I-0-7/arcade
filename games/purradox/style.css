@@ -1,0 +1,255 @@
+:root {
+  --accent: #ffd37c;
+  --edge: #c47147;
+  --paper: #fff1cf;
+  --night: #100f26;
+  --surface: linear-gradient(160deg, #382a50, #19172e);
+  --dark: #321d37;
+}
+#home,
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.mark,
+.start,
+.tray,
+.header,
+.stats {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+}
+.mark {
+  top: 12%;
+}
+.mark small {
+  color: #ffd795;
+  letter-spacing: 3px;
+}
+h1 {
+  font:
+    900 italic min(18vw, 12.4vh)/1 Georgia,
+    serif;
+  letter-spacing: -0.08em;
+  transform: rotate(-5deg);
+  text-shadow:
+    0 0.039em #bb5261,
+    0 0.08em #4d1d4d,
+    0 0.1em 0.25em #0a092f;
+  margin: 1vh 0;
+}
+h1 span {
+  color: var(--accent);
+}
+.start {
+  bottom: max(3.6%, env(safe-area-inset-bottom));
+  width: min(330px, 84vw);
+}
+.start p {
+  font-size: clamp(14px, 1.9vh, 18px);
+  margin: 0 auto 2.1vh;
+  font-weight: 540;
+  line-height: 1.38;
+}
+.sub {
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+  margin-top: 15px;
+  font-size: 15px;
+}
+.sub button {
+  padding: 8px;
+}
+.stats,
+.tray {
+  width: min(440px, 94vw);
+}
+.header {
+  top: max(12px, env(safe-area-inset-top));
+}
+.header strong {
+  display: block;
+  font: italic 800 24px Georgia;
+  margin-top: 2px;
+}
+.stats {
+  display: flex;
+  justify-content: space-around;
+  top: 75px;
+  font-size: 13px;
+  font-weight: 750;
+  color: #d5cbe5;
+}
+#treasure {
+  color: #7cdfff;
+}
+#team {
+  color: #84f1cf;
+}
+.tray {
+  bottom: max(17px, env(safe-area-inset-bottom));
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.65fr 1fr;
+  gap: 10px;
+}
+.actions button {
+  padding: 12px 2px;
+  min-height: 52px;
+  font-size: 15px;
+  border: 1px solid #fff3;
+  border-radius: 15px;
+  background: #251f40f2;
+}
+.actions .primary {
+  margin: 0;
+  background: var(--accent);
+}
+#record:not(:disabled) {
+  box-shadow:
+    0 5px #c47147,
+    0 0 20px #ffc86760;
+}
+#hint {
+  min-height: 40px;
+  display: grid;
+  align-items: center;
+  font-weight: 650;
+  font-size: 14px;
+  margin: 0 auto 10px;
+  max-width: 360px;
+}
+#hint.special {
+  color: #79ffdd;
+}
+#modal .vault {
+  display: grid;
+  grid-template-columns: 25px 1fr auto;
+  gap: 7px;
+  font-size: 14px;
+  text-align: left;
+  padding: 10px;
+  margin-top: 7px;
+}
+.vault span {
+  color: #88f8eb;
+  letter-spacing: 1px;
+}
+@media (max-width: 600px) {
+  .header strong {
+    font-size: 18px;
+  }
+  .header {
+    left: 44%;
+    max-width: 49%;
+    top: 11px;
+  }
+  .header small {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .stats {
+    top: 65px;
+  }
+  .mark {
+    top: 14%;
+  }
+  .actions svg {
+    width: 18px;
+  }
+}
+@media (max-height: 665px) {
+  .start {
+    bottom: 2%;
+  }
+  .start p {
+    display: none;
+  }
+  .sub {
+    margin-top: 7px;
+  }
+  .header strong {
+    font-size: 17px;
+  }
+  .stats {
+    top: 57px;
+  }
+  .actions button {
+    min-height: 43px;
+    font-size: 13px;
+  }
+  .tray {
+    bottom: 11px;
+  }
+  #hint {
+    font-size: 12px;
+    min-height: 30px;
+    margin-bottom: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  .header,
+  .stats,
+  .tray {
+    left: 75%;
+    width: 43vw;
+  }
+  .header {
+    top: 19%;
+  }
+  .header strong {
+    font-size: 20px;
+  }
+  .stats {
+    top: 35%;
+  }
+  .tray {
+    bottom: 12%;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .actions button {
+    flex-direction: column;
+  }
+  #hint {
+    font-size: 13px;
+    min-height: 45px;
+  }
+  .mark {
+    top: 7%;
+  }
+  .mark small {
+    font-size: 8px;
+  }
+  .sub {
+    margin-top: 0;
+  }
+  .sub button {
+    font-size: 13px;
+  }
+  .primary {
+    padding: 9px;
+  }
+}
+
+@media (max-width: 400px) and (orientation: portrait) {
+  .header {
+    left: 40%;
+    max-width: 45%;
+  }
+  .header strong {
+    font-size: clamp(14px, 4.3vw, 17px);
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  nav a {
+    transform: translateX(-2.5vw);
+  }
+}

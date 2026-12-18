@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#15112b" />
+    <title>Purradox · Arcade</title>
+    <link rel="stylesheet" href="../shared/arc.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas
+      id="world"
+      aria-label="A cat burglar in a clockwork museum. Tap a tile or use arrows to move."
+    ></canvas>
+    <nav>
+      <a href="../../" aria-label="All games"
+        ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+      ></a>
+      <button id="sound" aria-label="Sound"></button>
+      <button id="pause" aria-label="Pause" hidden>
+        <svg viewBox="0 0 24 24">
+          <path stroke-width="4" d="M8 5v14M16 5v14" />
+        </svg>
+      </button>
+    </nav>
+    <section id="home">
+      <div class="mark">
+        <small>✦ &nbsp; A time-loop heist &nbsp; ✦</small>
+        <h1>Purr<span>adox</span></h1>
+      </div>
+      <div class="start">
+        <p>
+          Steal the golden fish with a little help<br />from your past selves.
+        </p>
+        <button class="primary" id="start">Enter the museum</button>
+        <div class="sub">
+          <button id="select">Vaults</button
+          ><button id="daily">Daily heist</button>
+        </div>
+      </div>
+    </section>
+    <section id="hud" hidden>
+      <div class="header">
+        <small id="eyebrow"></small><strong id="name"></strong>
+      </div>
+      <div class="stats">
+        <span id="treasure"></span><span id="turn"></span
+        ><span id="team"></span>
+      </div>
+      <div class="tray">
+        <div id="hint" role="status"></div>
+        <div class="actions">
+          <button id="undo">
+            <svg viewBox="0 0 24 24">
+              <path d="m9 5-6 6 6 6M3 11h12q6 0 6 8" /></svg
+            >Undo
+          </button>
+          <button class="primary" id="record">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12 12 5v14Zm10 0 10-7v14Z" fill="currentColor" /></svg
+            >Rewind
+          </button>
+          <button id="wait">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l4 2" /></svg
+            >Wait
+          </button>
+        </div>
+      </div>
+    </section>
+    <dialog id="modal"></dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
