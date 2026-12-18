@@ -1,0 +1,124 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  padding: 0 5vw 60px;
+  max-width: 1260px;
+  background:
+    radial-gradient(ellipse at top left, #12283a, transparent 60%), #050b15;
+  color: #f2f7ff;
+  font: 16px system-ui;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 26px 0;
+  border-bottom: 1px solid #27384a;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: 4px;
+}
+svg {
+  width: 35px;
+  color: #8cf6ff;
+}
+h1 {
+  margin: 5vh 0 4vh;
+  font-size: clamp(36px, 5vw, 58px);
+  letter-spacing: -0.05em;
+}
+.games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+a {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: #101b2b;
+  border: 1px solid #273a4f;
+  border-radius: 23px;
+  overflow: hidden;
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
+}
+a:hover,
+a:focus-visible {
+  transform: translateY(-4px);
+  border-color: #8cf6ff;
+}
+canvas {
+  width: 100%;
+  display: block;
+}
+section {
+  padding: 21px 26px;
+  position: relative;
+}
+section:after {
+  content: "▶";
+  position: absolute;
+  right: 23px;
+  top: 23px;
+  border-radius: 50%;
+  color: #0e2030;
+  background: var(--tone, #91f7ff);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  padding-left: 2px;
+}
+small {
+  color: var(--tone, #91f7ff);
+  letter-spacing: 2px;
+  font: bold 11px monospace;
+  letter-spacing: 1.7px;
+}
+h2 {
+  margin: 3px 0 8px;
+  letter-spacing: -1px;
+  font-size: 32px;
+}
+p {
+  margin: 0;
+  line-height: 1.5;
+  color: #b4c7df;
+  font-size: 15px;
+}
+#powder {
+  --tone: #ffce4d;
+}
+#selene {
+  --tone: #92ffe4;
+}
+.peak {
+  --tone: #ffbe81;
+}
+@media (max-width: 700px) {
+  .games {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+  section {
+    padding: 15px 19px;
+  }
+  section:after {
+    top: 17px;
+  }
+  h1 {
+    margin: 24px 0;
+  }
+  header {
+    padding: 18px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  a {
+    transition: none;
+  }
+}

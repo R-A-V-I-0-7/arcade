@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Selene · Arcade</title
+  ><link rel="stylesheet" href="../shared/stage.css" />
+  <body class="selene">
+    <canvas></canvas>
+    <main>
+      <header>
+        <a href="../../index.html">‹ Arcade</a>
+        <div id="hud"></div>
+        <div class="row">
+          <button id="sound">Sound off</button
+          ><button id="pause" hidden>Pause</button>
+        </div>
+      </header>
+      <section id="panel" aria-live="polite">
+        <small></small>
+        <h1></h1>
+        <p></p>
+        <button id="launch"></button>
+      </section>
+      <div id="keys" hidden>
+        <button id="left" aria-label="Left">←</button
+        ><button id="burn">THRUST ↑</button
+        ><button id="right" aria-label="Right">→</button>
+      </div>
+    </main>
+    <script type="module" src="../shared/stage.js"></script>
+  </body>
+</html>

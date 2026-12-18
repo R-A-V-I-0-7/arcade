@@ -1,8 +1,11 @@
 # Arcade
 
-Serve the project root with `python3 -m http.server 8000` and open http://localhost:8000. Peak Hour uses browser ES modules, so opening the HTML directly via file:// will not load the game. No frontend build or runtime packages are required.
+Serve the project root with `python3 -m http.server 8000` and open http://localhost:8000. The arcade uses browser ES modules, so opening the HTML directly via file:// will not load the game. No frontend build or runtime packages are required.
 
 ## Games
+
+- [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Use A/D, the arrow keys or touch.
+- [Selene](games/selene/index.html) — Land at three lunar sites. Lateral thrusters use A/D or arrows. Brake with Space, W, ↑ or the thrust button. The dotted path projects free fall.
 
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
 - [ECHO](games/echo/index.html) — Navigate a fading maze with sonar. Move with arrows, WASD or touch. Press Space or tap the sonar control. Browser Back returns to the arcade.
@@ -20,4 +23,8 @@ Run `npm test` with Node 22+ for the simulation tests. The game uses a simplifie
 
 ## Adding games
 
-Create games/<slug>/index.html and link it from the root page with relative paths. Include only index.html and games/ in the static deployment. The private hosted copy is a snapshot. Publish it again after changes to the GitHub project.
+Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js and games/ in the static deployment. The private hosted copy is a snapshot. Publish it again after changes to the GitHub project.
+
+## Action games
+
+Each game exports a deterministic simulation step and a Canvas renderer. The shared stage runs physics at 120 Hz, binds multi-touch controls, auto-pauses in the background and stores best scores locally. The homepage reuses the renderers. The simulation tests exercise all three stages in each game and common failure paths.
