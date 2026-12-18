@@ -1,209 +1,224 @@
 import { random } from "../shared/art.js";
 
-export const total = 5,
-  maxLife = 3;
-export const perks = {
-  bank: [
-    "Bank job",
-    "Deal +2 damage on the first hit after a rail bounce.",
-    "M3 19 12 5l9 14m-6-1 6 1 1-6M3 2h18",
-  ],
-  spark: [
-    "Chain lightning",
-    "Each direct hit zaps the nearest other bot within a short radius.",
-    "M13 2 3 14h8l-1 8 11-13h-9Z",
-  ],
-  bomb: [
-    "Fireworks",
-    "Destroyed bots explode and hit others nearby.",
-    "M12 1v5M1 12h5m6 6v5m6-11h5M4 4l4 4m8 8 4 4M4 20l4-4m8-8 4-4",
-  ],
-  heavy: [
-    "Heavyweight",
-    "Knock bots farther. Bot collisions deal double damage.",
-    "M4 20h16l-3-12H7ZM9 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
-  ],
-  ghost: [
-    "Ghost ball",
-    "Shoot straight through bots. No knockback on direct hits.",
-    "M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3ZM9 10v2m6-2v2",
-  ],
-  spring: [
-    "Hot springs",
-    "Hit a yellow bumper to charge +3 damage on your next hit.",
-    "M2 6h20L5 10l14 4-17 4h20",
-  ],
-  time: [
-    "Extra shot",
-    "Start each remaining table with one more shot.",
-    "M5 3h14M5 21h14M7 3q0 7 5 9-5 2-5 9m10-18q0 7-5 9 5 2 5 9",
-  ],
-  repair: [
-    "Pit stop",
-    "Recover two hearts immediately, up to three.",
-    "M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z",
-  ],
-  streak: [
-    "Double down",
-    "Each direct hit after the first deals +1 damage.",
-    "M3 5l7 7-7 7m10-14 7 7-7 7",
-  ],
-  magnet: [
-    "Star power",
-    "Collect stars from farther away. Each one damages every bot.",
-    "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z",
-  ],
-};
-export const goals = {
-  clear: "Knock out every bot",
-  stars: "Collect all three stars",
-  crown: "Knock out the king",
-};
-export function today(date = new Date()) {
-  return Number(date.toISOString().slice(0, 10).replaceAll("-", ""));
-}
-export function start(seed, daily = false, trick = false) {
+export const courts = [
+  {
+    name: "Sunset Park",
+    target: 8,
+    clock: 12,
+    info: "A single defender. Tap to fake, then shoot as he lands.",
+  },
+  {
+    name: "Neon Heights",
+    target: 12,
+    clock: 10,
+    info: "Crosswinds bend the ball. Move the aiming dot back to the center of the rim.",
+  },
+  {
+    name: "Midnight Pier",
+    target: 15,
+    clock: 9,
+    info: "Two defenders and shifting winds. Save a rainbow for the double team.",
+  },
+];
+export const balls = 6;
+export const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+export const swipeLength = (w, h) => Math.min(260, h * 0.31, w * 0.64);
+export const today = (date = new Date()) =>
+  Number(date.toISOString().slice(0, 10).replaceAll("-", ""));
+export function create(seed, mode = "tour") {
   return {
     seed,
-    daily,
-    trick,
-    level: 1,
-    life: maxLife,
-    points: 0,
-    perks: [],
-    turns: 0,
-    combo: 0,
-  };
-}
-// Discard early correlated draws so consecutive dates produce different openers.
-function deckRandom(key) {
-  const rng = random((key % 2147483646) + 1);
-  for (let i = 0; i < 4; i++) rng();
-  return rng;
-}
-export function offers(run) {
-  const rng = deckRandom(run.seed + run.level * 17939);
-  const deck = Object.keys(perks).filter(
-    (k) =>
-      !run.perks.includes(k) &&
-      !(k === "ghost" && run.perks.includes("heavy")) &&
-      !(k === "heavy" && run.perks.includes("ghost")) &&
-      !(k === "repair" && run.life === maxLife),
-  );
-  return Array.from(
-    { length: 3 },
-    () => deck.splice(Math.floor(rng() * deck.length), 1)[0],
-  );
-}
-export function choose(run, perk) {
-  if (perk === "repair") run.life = Math.min(maxLife, run.life + 2);
-  else run.perks.push(perk);
-  run.level++;
-}
-// Coordinates stay in table units, independent of the canvas pixel ratio.
-export function table(run) {
-  const n = run.level;
-  const rng = deckRandom(run.seed + n * 982451);
-  const starsAt = 2 + Math.floor(deckRandom(run.seed)() * 3);
-  const goal = n === total ? "crown" : n === starsAt ? "stars" : "clear";
-  const player = { x: 200, y: 455, r: 14, vx: 0, vy: 0, id: 0 };
-  const s = {
-    player,
-    goal,
-    trick: run.trick,
-    perks: run.perks,
-    bots: [],
-    pins: [],
-    stars: [],
+    mode,
+    level: 0,
+    shot: 0,
+    total: 0,
+    lives: 3,
     hits: 0,
-    shots:
-      (goal === "crown" ? 4 : goal === "stars" ? 1 : n < 3 ? 2 : 3) +
-      Number(run.perks.includes("time")) +
-      Number(run.trick),
-    turn: 0,
+    lastCall: "",
+    points: 0,
+    chain: 0,
+    peak: 0,
+    made: 0,
+    taken: 0,
+    charge: 2,
+    rainbow: false,
+    started: false,
   };
-  const layouts = [
-    [
-      [110, 278],
-      [290, 278],
-    ],
-    [
-      [200, 191],
-      [115, 333],
-      [285, 333],
-    ],
-    [
-      [88, 185],
-      [312, 185],
-      [200, 305],
-    ],
-    [
-      [120, 145],
-      [280, 360],
-    ],
-    [
-      [200, 275],
-      [75, 355],
-      [325, 150],
-    ],
-    [
-      [103, 318],
-      [292, 185],
-    ],
-  ];
-  const pins =
-    layouts[
-      n === 1 ? Math.floor(rng() * 3) : Math.floor(rng() * layouts.length)
-    ];
-  const flip = rng() < 0.5;
-  for (const [x, y] of pins) s.pins.push({ x: flip ? 400 - x : x, y, r: 20 });
-  function spot(r) {
-    const occupied = [player, ...s.pins, ...s.bots, ...s.stars];
-    // A grid fallback avoids unbounded retries if random picks cluster.
-    let best,
-      space = -Infinity;
-    for (let i = 0; i < 160; i++) {
-      const x = i < 40 ? 55 + rng() * 290 : 54 + (i % 10) * 32;
-      const y = i < 40 ? 58 + rng() * 316 : 58 + Math.floor((i - 40) / 10) * 29;
-      const gap = Math.min(
-        ...occupied.map((p) => Math.hypot(p.x - x, p.y - y) - r - p.r),
-      );
-      if (gap > space) {
-        best = { x, y };
-        space = gap;
-      }
-      if (gap > 35) break;
+}
+export function trick(run, rng) {
+  if (run.mode !== "called") return "";
+  let choices = ["Bank", "Swish", "Fake"];
+  if (run.charge === 2) choices.push("Rainbow");
+  if (run.hits >= 5) {
+    choices.push("Fake + Bank", "Fake + Swish");
+    if (run.charge === 2) choices.push("Rainbow + Bank", "Rainbow + Swish");
+  }
+  choices = choices.filter((name) => name !== run.lastCall);
+  return choices[Math.floor(rng() * choices.length)];
+}
+export function possession(run) {
+  const rng = random(
+    1 + ((run.seed + 31891 * run.shot + 17077 * run.level) % 2147483646),
+  );
+  for (let k = 0; k < 4; k++) rng();
+  const n = run.level;
+  const opener = !run.shot && !n,
+    far = run.shot % 3 === 2;
+  const side = run.shot % 2 ? 1 : -1;
+  const x = opener ? 0 : side * (0.65 + rng() * 2.7);
+  const distance = far ? 7.1 : opener ? 5.2 : 4.8 + rng() * 1.35;
+  const wind =
+    n === 0 ? 0 : (rng() < 0.5 ? -1 : 1) * (0.17 + 0.23 * rng() + n * 0.06);
+  const guards = Array.from({ length: n === 2 ? 2 : 1 }, (_, i) => ({
+    i,
+    phase: opener ? 1.2 : rng() * Math.PI * 2,
+    reach: i ? 1.03 : 0.87,
+    frequency: 1.65 + rng() * 0.8 + n * 0.12,
+    delay: i ? 0.55 : 0.15 + rng() * 0.1,
+    leap: -5,
+    next: opener ? 2.2 : 0.6 + rng() * 1.9,
+  }));
+  return {
+    call: trick(run, rng),
+    x,
+    z: Math.sqrt(distance ** 2 - x * x),
+    distance,
+    far,
+    wind,
+    guards,
+    level: n,
+    age: 0,
+    clock: courts[n].clock,
+    launched: false,
+    fooled: false,
+    flash: 0,
+  };
+}
+export function provoke(s) {
+  for (const g of s.guards) {
+    if (s.age - g.leap > 1.38) {
+      g.leap = s.age + g.delay;
+      g.next = g.leap + 2.1 + g.i * 0.3;
     }
-    return best;
   }
-  function bot(type, hp, pos) {
-    const r = type === "king" ? 29 : 20;
-    s.bots.push({
-      ...(pos ?? spot(r)),
-      type,
-      hp,
-      max: hp,
-      r,
-      id: s.bots.length + 1,
-      vx: 0,
-      vy: 0,
-      vertical: rng() < 0.5,
-    });
+}
+export function moveGuards(s, dt) {
+  s.age += dt;
+  s.flash = Math.max(0, s.flash - dt);
+  for (const g of s.guards) {
+    if (!s.launched && s.age >= g.next) {
+      g.leap = s.age;
+      g.next = s.age + 2.55 + g.i * 0.37;
+    }
   }
-  if (n === 1) {
-    bot("laser", 1, { x: 200 + (rng() - 0.5) * 110, y: 94 });
-    bot(rng() < 0.6 ? "mine" : "sniper", 1);
+}
+export function pose(s, g) {
+  const elapsed = s.age - g.leap;
+  const jump =
+    elapsed < 0 || elapsed > 0.88 ? 0 : Math.sin((elapsed * Math.PI) / 0.88);
+  const wave = Math.sin(s.age * g.frequency + g.phase);
+  const offset =
+    s.guards.length === 1
+      ? wave * 1.23
+      : g.i
+        ? -0.57 + 0.75 * wave
+        : 0.57 + 0.75 * wave;
+  const yaw = Math.atan2(s.x, s.z);
+  const r = s.distance - g.reach;
+  const x = Math.sin(yaw) * r + Math.cos(yaw) * offset;
+  const z = Math.cos(yaw) * r - Math.sin(yaw) * offset;
+  return {
+    x,
+    z,
+    offset,
+    jump,
+    feet: jump * (g.i ? 0.66 : 0.77),
+    reach: g.reach,
+    i: g.i,
+    wave,
+    elapsed,
+  };
+}
+export function score(run, s, result) {
+  run.shot++;
+  run.taken++;
+  run.started = true;
+  let pts = 0,
+    labels = [];
+  if (result.made) {
+    run.made++;
+    run.chain++;
+    run.peak = Math.max(run.peak, run.chain);
+    pts = s.far ? 3 : 2;
+    if (result.rainbow) {
+      labels.push("Rainbow");
+      pts++;
+    }
+    if (result.glass) {
+      labels.push("Off the glass");
+      pts++;
+    } else if (!result.rim) {
+      labels.push("Swish");
+      pts++;
+    }
+    if (s.fooled) {
+      labels.push("Fake out");
+      pts++;
+    }
+    if (s.far) labels.push("Deep three");
+    if (run.chain >= 3) {
+      pts++;
+      labels.push("On fire");
+    }
+    if (!labels.length) labels.push("Bucket");
+    if (!result.rainbow) run.charge = Math.min(2, run.charge + 1);
   } else {
-    if (goal === "crown") bot("king", 12);
-    const count = goal === "crown" ? 3 : goal === "stars" ? 3 : n + 1;
-    for (let i = 0; i < count; i++) {
-      const type = ["laser", "mine", "sniper"][(i + Math.floor(rng() * 3)) % 3];
-      bot(type, n >= 4 && i % 2 === 0 ? 3 : i === 0 || n >= 3 ? 2 : 1);
-    }
+    run.chain = 0;
+    labels.push(
+      result.blocked
+        ? "Blocked"
+        : result.timeout
+          ? "Shot clock"
+          : result.rim
+            ? "Rim out"
+            : result.long
+              ? "Too strong"
+              : "Miss",
+    );
   }
-  if (n === 1) s.stars.push({ ...spot(11), r: 11 });
-  else
-    for (let i = 0; i < (goal === "stars" ? 3 : 1); i++)
-      s.stars.push({ ...spot(11), r: 11 });
-  return s;
+  if (s.call) {
+    const moves = {
+      Bank: result.glass,
+      Swish: !result.rim && !result.glass,
+      Rainbow: result.rainbow,
+      Fake: s.fooled,
+    };
+    const matched = result.made && s.call.split(" + ").every((m) => moves[m]);
+    run.lastCall = s.call;
+    if (matched) {
+      run.hits++;
+      run.level = Math.min(2, Math.floor(run.hits / 4));
+    } else {
+      run.lives--;
+      run.chain = 0;
+      pts = 0;
+      if (result.made) labels = ["Wrong trick", "Wanted " + s.call];
+    }
+    run.total += pts;
+    run.points += pts;
+    return { pts, labels, done: run.lives === 0, pass: false };
+  }
+  run.total += pts;
+  run.points += pts;
+  const done = run.shot >= balls && run.mode !== "free";
+  const pass = run.points >= courts[run.level].target;
+  return { pts, labels, done, pass };
+}
+export function advance(run) {
+  run.level++;
+  run.shot = 0;
+  run.points = 0;
+  run.charge = 2;
+  run.rainbow = false;
+  run.started = false;
 }

@@ -6,7 +6,7 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 ## Games
 
-- [Bankshot](games/bankshot/) — Tactical pool. Aim, select power and shoot to knock out bots or collect stars. Choose upgrades after each table. Clear the fifth table to unlock Trick shots.
+- [Bankshot](games/bankshot/) — Street basketball. Fake out defenders, play the glass and hit rainbow shots on three rooftop courts.
 
 - [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Use A/D, the arrow keys or touch.
 - [Selene](games/selene/index.html) — Land at three lunar sites. Lateral thrusters use A/D or arrows. Brake with Space, W, ↑ or the thrust button. The dotted path projects free fall.
@@ -16,11 +16,11 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 ## Bankshot
 
-Tap or drag anywhere on the table to aim. Left and right arrows rotate the shot, Shift slows aiming, 1–3 change power, and Space shoots. On phones Tilt rotates the aim. The dotted forecast and red danger areas show the predicted landing and enemy attacks. A star restores one shot. A non-clearing shot that ends in a danger area or over budget costs one heart, even when both apply.
+Drag or swipe up on the court. Release in the green band for a direct shot or the gold band to use the backboard. Move sideways to center the dot over the rim. On a phone, Tilt adds horizontal aiming. Tap to fake a shot. On desktop hold Space to charge, press A/D or the arrows to aim, F to fake or R to arm a rainbow. Rainbow shots recharge after two regular baskets.
 
-Use the pause menu for daily tables (the same layout for everyone, reset at midnight UTC). After a run you can replay the same seed with different upgrades. The Trick shots unlock and personal bests are local to this browser.
+Street Tour gives you six attempts per court. Score at least 8, 12 and 15 respectively. A deep shot earns three points and other shots earn two. Banks, clean swishes, rainbows, well-timed fakes and streaks add bonuses. Later courts add crosswinds and a second defender. Pause for daily runs, unlimited shootaround, or Called Shots. In Called Shots, match the requested trick each possession and survive on three lives. Wind arrives at four calls, combined tricks at five and a double team at eight. Daily runs use a shared UTC seed. Scores are saved in this browser.
 
-The seeded layouts and upgrades live in run.js. The preview and live shot share the fixed step simulation in physics.js. The Canvas renderer, gallery art and browser controls are in render.js, cover.js and main.js. Run all tests with `npm test`.
+Run logic and defenders live in run.js. The three-dimensional ball flight, backboard, rim and block collisions are in physics.js. The perspective court, characters and effects use Canvas in court.js, players.js and render.js. Browser controls and audio live in main.js.
 
 ## Peak Hour development
 

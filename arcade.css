@@ -170,7 +170,7 @@ p {
 
 #bankshot {
   --tone: #ffcd55;
-  background: linear-gradient(120deg, #133638, #0d282d);
+  background: linear-gradient(120deg, #492247, #181936);
 }
 #bankshot section:after {
   content: "Play now →";

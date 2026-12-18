@@ -1,171 +1,170 @@
-import { test } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  start,
-  table,
-  offers,
-  choose,
+  advance,
+  balls,
+  create,
+  moveGuards,
+  pose,
+  possession,
+  provoke,
+  score,
   today,
-  total,
-  maxLife,
 } from "../games/bankshot/run.js";
-import {
-  dist,
-  threatens,
-  launch,
-  step,
-  resolve,
-  preview,
-  outcome,
-  cleared,
-} from "../games/bankshot/physics.js";
+import { aim, dt, step } from "../games/bankshot/physics.js";
 
-test("daily maps are reproducible, with exactly one star hunt and a boss", () => {
-  assert.equal(today(new Date("2026-12-17T21:00:00-05:00")), 20261218);
-  const builds = new Set();
-  for (let n = 1; n <= 250; n++) {
-    const run = start(n * 833039, true);
-    let hunts = 0;
-    for (let level = 1; level <= total; level++) {
-      run.level = level;
-      const s = table(run);
-      assert.deepEqual(s, table({ ...run }));
-      assert.equal(s.goal === "crown", level === 5);
-      if (s.goal === "stars") {
-        hunts++;
-        assert.equal(s.stars.length, 3);
-      }
-      if (level === 1) builds.add(JSON.stringify(s.pins));
-      const all = [...s.bots, ...s.stars, ...s.pins, s.player];
-      for (const a of all) {
-        assert(
-          a.x - a.r >= 20 &&
-            a.x + a.r <= 380 &&
-            a.y - a.r >= 20 &&
-            a.y + a.r <= 520,
-        );
-        for (const b of all)
-          if (a !== b) assert(dist(a, b) > a.r + b.r, "objects overlap");
-      }
-    }
-    assert.equal(hunts, 1);
+function shoot(
+  s,
+  power = 0.625,
+  rainbow = false,
+  side = -s.wind * (rainbow ? 1.32 : 1),
+) {
+  const b = aim(s, power, side, rainbow);
+  s.launched = true;
+  for (let i = 0; i < 330 && !b.done; i++) {
+    moveGuards(s, dt);
+    step(s, b);
+    assert(Number.isFinite(b.x + b.y + b.z));
   }
-  assert(builds.size >= 3);
-});
-test("three distinct compatible upgrades are always offered, including on replay", () => {
-  for (let i = 1; i < 150; i++) {
-    const run = start(2643 * i);
-    for (let level = 1; level < 5; level++) {
-      const choice = offers(run);
-      assert.equal(new Set(choice).size, 3);
-      assert.deepEqual(choice, offers(run));
-      assert(!choice.includes("repair"));
-      assert(choice.every((k) => !run.perks.includes(k)));
-      choose(run, choice[i % 3]);
-      assert(!(run.perks.includes("ghost") && run.perks.includes("heavy")));
-    }
-  }
-  const run = start(1);
-  run.life = 2;
-  choose(run, "repair");
-  assert.equal(run.life, maxLife);
-});
-test("forecasts never mutate play and match live shots through all five tables", () => {
-  for (let i = 1; i <= 160; i++) {
-    const run = start(i * 5811, false, i % 2 === 0);
-    run.level = 1 + (i % 5);
-    run.perks =
-      i % 3 === 0
-        ? ["ghost", "spark", "streak", "bank"]
-        : ["heavy", "magnet", "bomb", "spring"];
-    const s = table(run),
-      snapshot = structuredClone(s);
-    const a = (-Math.PI * i) / 42,
-      p = i % 3;
-    const forecast = preview(s, a, p);
-    assert.deepEqual(s, snapshot);
-    launch(s, a, p);
-    while (!step(s)) assert(s.tick < 360);
-    assert.deepEqual(forecast.final, s);
-    assert.deepEqual(outcome(s), {
-      won: forecast.won,
-      hurt: forecast.hurt,
-      danger: forecast.danger,
-    });
-    assert(Number.isFinite(s.player.x) && Number.isFinite(s.player.y));
-  }
-});
-function practice() {
-  const s = table(start(231));
-  s.bots = [
-    {
-      ...s.bots[0],
-      x: 200,
-      y: 215,
-      hp: 1,
-      max: 1,
-      type: "laser",
-      vertical: false,
-    },
-  ];
-  s.pins = [];
-  s.stars = [];
-  return s;
+  assert(b.done);
+  return b;
 }
-test("trick shots need a bounce before direct damage", () => {
-  const s = practice();
-  assert(preview(s, -Math.PI / 2, 0).won);
-  s.trick = true;
-  assert(!preview(s, -Math.PI / 2, 0).won);
-  assert(preview(s, Math.PI / 2, 2).won);
+test("the daily sequence is seeded in UTC, with two deep shots per court", () => {
+  const seed = today(new Date("2026-12-18T00:15:00+05:30"));
+  assert.equal(seed, 20261217);
+  const run = create(seed, "daily");
+  for (let level = 0; level < 3; level++) {
+    let deep = 0;
+    for (let i = 0; i < balls; i++) {
+      run.shot = i;
+      const s = possession(run);
+      assert.deepEqual(s, possession({ ...run }));
+      assert.equal(s.guards.length, level === 2 ? 2 : 1);
+      assert.equal(!s.wind, level === 0);
+      if (s.far) deep++;
+    }
+    assert.equal(deep, 2);
+    advance(run);
+  }
 });
-test("a ghost ball can chain a zap and explosions through a cluster", () => {
-  const s = practice();
-  const b = s.bots[0];
-  s.bots.push({ ...b, x: 280, id: 2 }, { ...b, x: 353, id: 3 });
-  assert(!preview(s, -Math.PI / 2, 0).won);
-  s.perks = ["ghost", "spark", "bomb"];
-  const r = preview(s, -Math.PI / 2, 0);
-  assert(r.won);
-  assert.equal(r.final.hits, 3);
+test("centered green and gold shots score without defenders, including angled threes and crosswind", () => {
+  for (let i = 1; i <= 72; i++) {
+    const run = create(i * 80797);
+    run.level = Math.floor(i / 6) % 3;
+    run.shot = i % 6;
+    for (let rainbow of [false, true])
+      for (let power of [0.625, 0.86]) {
+        const s = possession(run);
+        s.guards = [];
+        const b = shoot(s, power, rainbow);
+        assert(b.made);
+        assert.equal(b.glass, power === 0.86);
+        assert(!b.rim);
+      }
+  }
 });
-test("a missed shot in overtime costs at most one heart, and stars cancel that cost", () => {
-  const run = start(9),
-    s = practice();
-  s.shots = 0;
-  s.bots[0].vertical = true;
-  launch(s, 0, 0);
-  while (!step(s)) {}
-  s.bots[0].x = s.player.x;
-  assert(outcome(s).danger);
-  resolve(run, s);
-  assert.equal(run.life, maxLife - 1);
-  assert.equal(s.shots, 0);
-  const next = practice();
-  next.shots = 0;
-  next.stars = [{ x: 290, y: 455, r: 11 }];
-  const f = preview(next, 0, 0);
-  assert.equal(f.final.shots, 0);
-  assert.equal(f.hurt, false);
-  assert.equal(f.final.stars.length, 0);
+test("short and off-target shots miss, and misses finish even if the board is missed", () => {
+  const s = possession(create(2));
+  s.guards = [];
+  for (const [power, x] of [
+    [0.27, 0],
+    [0.4, 0],
+    [0.63, 0.9],
+    [0.98, -0.72],
+  ]) {
+    assert.equal(shoot(s, power, false, x).made, false);
+  }
 });
-test("snipers target the start, mines are local and the king covers both axes", () => {
-  const s = practice(),
-    b = s.bots[0],
-    p = { x: 200, y: 330 };
-  b.type = "mine";
-  assert.equal(threatens(b, p), false);
-  b.type = "sniper";
-  b.target = { ...p };
-  assert(threatens(b, p));
-  b.type = "king";
-  assert(threatens(b, p));
-  assert(threatens(b, { x: 305, y: b.y }));
-  s.goal = "crown";
-  s.bots.push({ ...b, id: 2, type: "mine" });
-  b.hp = 0;
-  assert(cleared(s));
-  s.goal = "stars";
-  s.stars = [{ x: 50, y: 85 }];
-  assert(!cleared(s));
+test("a defender contests the release, and a rainbow clears a jumping hand", () => {
+  let blocked = 0,
+    over = 0;
+  for (let i = 0; i < 100; i++) {
+    const run = create(191730 * i);
+    run.level = 1;
+    run.shot = i % 6;
+    for (let rainbow of [false, true]) {
+      const s = possession(run);
+      provoke(s);
+      moveGuards(s, 0.44);
+      const b = shoot(s, 0.625, rainbow);
+      if (b.blocked) assert(!b.made);
+      if (rainbow) over += b.made;
+      else blocked += b.blocked;
+    }
+  }
+  assert(blocked > 20);
+  assert(over > 90);
+});
+test("a pump fake draws a jump and defenders need time to recover", () => {
+  const s = possession(create(42)),
+    g = s.guards[0];
+  provoke(s);
+  const launch = g.leap;
+  moveGuards(s, launch + 0.44);
+  assert(pose(s, g).jump > 0.98);
+  provoke(s);
+  assert.equal(g.leap, launch);
+  moveGuards(s, 0.52);
+  assert.equal(pose(s, g).jump, 0);
+});
+test("street tour bonuses stack and court progress preserves the score", () => {
+  const run = create(53),
+    s = possession(run);
+  s.far = true;
+  s.fooled = true;
+  run.chain = 2;
+  run.charge = 0;
+  const result = score(run, s, { made: true, glass: true });
+  assert.equal(result.pts, 6);
+  assert.equal(run.charge, 1);
+  score(run, s, { made: true, rainbow: true });
+  assert.equal(run.charge, 1);
+  assert.equal(score(run, s, { timeout: true }).pts, 0);
+  assert.equal(run.chain, 0);
+  for (let i = 0; i < 2; i++) assert(!score(run, s, { blocked: true }).done);
+  const final = score(run, s, { made: false });
+  assert(final.done && final.pass);
+  const total = run.total;
+  advance(run);
+  assert.equal(run.total, total);
+  assert.equal(run.points, 0);
+  assert.equal(run.shot, 0);
+});
+test("called shots reject the wrong basket and never demand an unavailable rainbow", () => {
+  const run = create(248, "called");
+  run.charge = 0;
+  for (let i = 0; i < 40; i++) {
+    run.shot = i;
+    const s = possession(run);
+    assert(!s.call.includes("Rainbow"));
+  }
+  run.shot = 0;
+  const s = possession(run);
+  s.call = "Fake + Bank";
+  assert.equal(score(run, s, { made: true, glass: true }).pts, 0);
+  s.fooled = true;
+  assert(score(run, s, { made: true, glass: true }).pts > 0);
+  assert.equal(run.hits, 1);
+  assert.equal(run.lives, 2);
+  score(run, s, { blocked: true });
+  assert(score(run, s, { timeout: true }).done);
+});
+test("called shots ramp up to two opponents and shootaround stays open", () => {
+  const run = create(913, "called");
+  for (let i = 0; i < 10; i++) {
+    const s = possession(run);
+    assert.notEqual(s.call, run.lastCall);
+    s.fooled = true;
+    const r = score(run, s, {
+      made: true,
+      rainbow: s.call.includes("Rainbow"),
+      glass: s.call.includes("Bank"),
+    });
+    assert(r.pts > 0);
+    assert.equal(run.hits, i + 1);
+  }
+  assert.equal(possession(run).guards.length, 2);
+  const free = create(12, "free");
+  for (let i = 0; i < 32; i++)
+    assert(!score(free, possession(free), { made: false }).done);
 });

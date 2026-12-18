@@ -1,215 +1,140 @@
-// Preview and live play use the same fixed-step collision and damage rules.
-export const dt = 1 / 120;
-export const speed = [700, 940, 1190];
-export const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-const has = (s, p) => s.perks.includes(p);
-function event(s, kind, p, data = {}) {
-  s.events.push({ kind, x: p.x, y: p.y, ...data });
-}
-function damage(s, b, amount) {
-  if (b.hp <= 0) return;
-  b.hp = Math.max(0, b.hp - amount);
-  s.hits++;
-  s.value += 50 * s.hits;
-  event(s, "hit", b, { amount, id: b.id, dead: b.hp === 0 });
-  if (b.hp === 0 && has(s, "bomb")) {
-    event(s, "blast", b);
-    for (const o of s.bots) if (o.hp > 0 && dist(o, b) <= 115) damage(s, o, 1);
-  }
-}
-function attack(s, b) {
-  if (s.trick && !s.bounced) {
-    event(s, "block", b);
-    return;
-  }
-  const bonus =
-    (s.bank ? 2 : 0) +
-    (s.hot ? 3 : 0) +
-    Number(s.direct > 0 && has(s, "streak"));
-  s.bank = s.hot = false;
-  s.direct++;
-  damage(s, b, 1 + bonus);
-  if (has(s, "spark")) {
-    const other = s.bots
-      .filter((o) => o.hp && o !== b && dist(o, b) <= 155)
-      .sort((a, c) => dist(a, b) - dist(c, b))[0];
-    if (other) {
-      event(s, "arc", b, { tx: other.x, ty: other.y });
-      damage(s, other, 1);
-    }
-  }
-}
-function reflect(s, p, x, y) {
-  const d = p.vx * x + p.vy * y;
-  if (d >= 0) return;
-  p.vx -= 1.95 * d * x;
-  p.vy -= 1.95 * d * y;
-  if (!p.id) {
-    s.bounced = true;
-    if (has(s, "bank")) s.bank = true;
-  }
-  if (d < -120) event(s, "rail", p);
-}
-function bounds(s, p) {
-  const m = 20 + p.r;
-  if (p.x < m) {
-    p.x = m;
-    reflect(s, p, 1, 0);
-  }
-  if (p.y < m) {
-    p.y = m;
-    reflect(s, p, 0, 1);
-  }
-  if (p.x > 400 - m) {
-    p.x = 400 - m;
-    reflect(s, p, -1, 0);
-  }
-  if (p.y > 540 - m) {
-    p.y = 540 - m;
-    reflect(s, p, 0, -1);
-  }
-}
-function collide(s, a, b) {
-  const d = dist(a, b),
-    overlap = a.r + b.r - d;
-  if (overlap <= 0) return;
-  const x = d ? (b.x - a.x) / d : 1,
-    y = d ? (b.y - a.y) / d : 0;
-  const v = (a.vx - b.vx) * x + (a.vy - b.vy) * y;
-  if (!a.id && has(s, "ghost")) {
-    if (!s.passing.has(b.id)) attack(s, b);
-    s.passing.add(b.id);
-    return;
-  }
-  a.x -= overlap * x * 0.5;
-  a.y -= overlap * y * 0.5;
-  b.x += overlap * x * 0.5;
-  b.y += overlap * y * 0.5;
-  if (v <= 0) return;
-  const kick = !a.id && has(s, "heavy") ? 1.25 : 0.72;
-  const recoil = a.id ? 0.83 : 1.48;
-  b.vx += v * x * kick;
-  b.vy += v * y * kick;
-  a.vx -= v * x * recoil;
-  a.vy -= v * y * recoil;
-  if (!a.id) attack(s, b);
-  else if (v > 65) {
-    const amount = has(s, "heavy") ? 2 : 1;
-    damage(s, a, amount);
-    damage(s, b, amount);
-  }
-}
-function integrate(s, p) {
-  const v = Math.hypot(p.vx, p.vy);
-  if (!v) return;
-  p.x += dt * p.vx;
-  p.y += dt * p.vy;
-  const k = Math.max(0, 1 - (dt * (p.id ? 810 : 680)) / v);
-  p.vx *= k;
-  p.vy *= k;
-  bounds(s, p);
-  for (const pin of s.pins) {
-    const d = dist(p, pin);
-    if (d >= p.r + pin.r) continue;
-    const x = d ? (p.x - pin.x) / d : 1,
-      y = d ? (p.y - pin.y) / d : 0;
-    p.x = pin.x + x * (p.r + pin.r);
-    p.y = pin.y + y * (p.r + pin.r);
-    reflect(s, p, x, y);
-    if (!p.id) {
-      if (has(s, "spring")) s.hot = true;
-      event(s, "pin", pin);
-    }
-  }
-}
-export function cleared(s) {
-  if (s.goal === "stars") return !s.stars.length;
-  return !s.bots.some((b) => b.hp && (s.goal !== "crown" || b.type === "king"));
-}
-export function threatens(b, p) {
-  if (!b.hp) return false;
-  if (b.type === "mine") return dist(p, b) <= 91;
-  if (b.type === "sniper") return dist(p, b.target) <= 72;
-  const dx = Math.abs(p.x - b.x),
-    dy = Math.abs(p.y - b.y);
-  return (
-    ((b.vertical || b.type === "king") && dx <= 28) ||
-    ((!b.vertical || b.type === "king") && dy <= 28)
-  );
-}
-export function launch(s, angle, power) {
-  s.shots--;
-  s.hits = 0;
-  s.direct = 0;
-  s.value = 0;
-  s.events = [];
-  s.bounced = s.bank = s.hot = false;
-  s.passing = new Set();
-  s.tick = 0;
-  for (const b of s.bots) b.target = { x: s.player.x, y: s.player.y };
-  s.player.vx = Math.cos(angle) * speed[power];
-  s.player.vy = Math.sin(angle) * speed[power];
-}
-export function step(s) {
-  const p = s.player;
-  s.tick++;
-  s.events = [];
-  integrate(s, p);
-  for (const b of s.bots)
-    if (b.hp) {
-      integrate(s, b);
-      if (dist(p, b) > p.r + b.r) s.passing.delete(b.id);
-      collide(s, p, b);
-    }
-  for (const b of s.bots)
-    for (const other of s.bots) {
-      if (b.hp && other.hp && b.id < other.id) collide(s, b, other);
-    }
-  for (const b of s.bots) if (b.hp) bounds(s, b);
-  bounds(s, p);
-  s.stars = s.stars.filter((star) => {
-    if (dist(star, p) > (has(s, "magnet") ? 70 : 26)) return true;
-    s.value += 200;
-    s.shots++;
-    event(s, "star", star);
-    if (has(s, "magnet")) for (const b of s.bots) damage(s, b, 1);
-    return false;
-  });
-  return (
-    s.tick >= 360 ||
-    ![p, ...s.bots.filter((b) => b.hp)].some((a) => a.vx || a.vy)
-  );
-}
-export function outcome(s) {
-  const won = cleared(s),
-    danger = s.bots.some((b) => threatens(b, s.player));
-  return { won, hurt: !won && (danger || s.shots < 0), danger };
-}
-export function resolve(run, s) {
-  const result = outcome(s);
-  if (result.hurt) run.life--;
-  run.points += s.value + (result.won ? 500 + 100 * Math.max(0, s.shots) : 0);
-  run.combo = Math.max(run.combo, s.hits);
-  run.turns++;
-  s.turn++;
-  s.shots = Math.max(0, s.shots);
-  s.bots = s.bots.filter((b) => b.hp);
-  for (const b of s.bots) b.vertical = !b.vertical;
-  return result;
-}
-export function preview(table, angle, power) {
-  const copy = {
-    ...table,
-    player: { ...table.player },
-    bots: table.bots.map((b) => ({ ...b })),
+import { clamp, pose } from "./run.js?v=hoops1";
+export const dt = 1 / 120,
+  hoop = 3.05,
+  rim = 0.232,
+  radius = 0.119,
+  glass = -0.41,
+  gravity = 9.81;
+const bounce = 0.73;
+const impact = glass + radius;
+// Unfold the board reflection into a longer flight along the court.
+const bankDistance = -impact * (1 + 1 / bounce);
+export function aim(s, power, side, rainbow) {
+  const u = clamp(power, 0, 1);
+  const bank = clamp((u - 0.68) / 0.09, 0, 1);
+  const t = (rainbow ? 1.37 : 1.02) + 0.055 * (s.distance - 5) + 0.08 * bank;
+  const x = side + s.wind * (rainbow ? 1.32 : 1);
+  const length =
+    bank * bankDistance +
+    (u - (0.595 + bank * 0.265)) * 1.52 -
+    Math.max(0, 0.42 - u) * 4 +
+    Math.max(0, u - 0.94) * 5;
+  const start = rainbow ? 2.44 : 1.83;
+  const air = (2 * s.wind * (rainbow ? 1.32 : 1)) / (t * t);
+  return {
+    x: s.x,
+    y: start,
+    z: s.z,
+    vx: (side - s.x) / t,
+    vy: (hoop - start) / t + 0.5 * gravity * t,
+    vz: -(s.z + length) / t,
+    t,
+    air,
+    rainbow,
+    power: u,
+    aimX: x,
+    spin: 0,
+    time: 0,
+    trail: [],
+    made: false,
+    glass: false,
+    rim: false,
+    blocked: false,
+    long: power > 0.92,
+    done: false,
   };
-  launch(copy, angle, power);
-  const path = [{ x: copy.player.x, y: copy.player.y }];
-  let done = false;
-  while (!done) {
-    done = step(copy);
-    if (done || copy.tick % 3 === 0 || copy.events.length)
-      path.push({ x: copy.player.x, y: copy.player.y });
+}
+// Kick the ball away from the cylindrical iron at the nearest point on the rim.
+function iron(b) {
+  const d = Math.hypot(b.x, b.z);
+  if (d < 0.00001) return;
+  const nx = b.x * (1 - rim / d),
+    ny = b.y - hoop,
+    nz = b.z * (1 - rim / d);
+  const r = Math.hypot(nx, ny, nz),
+    size = radius + 0.011;
+  if (r >= size || r < 0.000001) return;
+  const v = (b.vx * nx + b.vy * ny + b.vz * nz) / r;
+  if (v >= 0) return;
+  b.rim = true;
+  b.x += (nx * (size - r)) / r;
+  b.y += (ny * (size - r)) / r;
+  b.z += (nz * (size - r)) / r;
+  b.vx -= (1.57 * v * nx) / r;
+  b.vy -= (1.57 * v * ny) / r;
+  b.vz -= (1.57 * v * nz) / r;
+  b.vx *= 0.81;
+  b.vz *= 0.81;
+}
+function contest(s, b) {
+  const sin = s.x / s.distance,
+    cos = s.z / s.distance;
+  const side = cos * b.x - sin * b.z;
+  const traveled = s.distance - sin * b.x - cos * b.z;
+  for (const g of s.guards) {
+    const p = pose(s, g),
+      dx = side - p.offset;
+    if (Math.abs(traveled - g.reach) > 0.145) continue;
+    const hands = Math.abs(Math.abs(dx) - (0.44 - 0.19 * p.jump)) < 0.27;
+    const height = p.feet + (hands ? 2.18 + 0.42 * p.jump : 1.96);
+    if (Math.abs(dx) < 0.69 && b.y - radius < height) {
+      b.blocked = true;
+      b.vy = -2.4;
+      b.vx = cos * (dx < 0 ? -2 : 2) + sin * 2;
+      b.vz = cos * 2;
+      return;
+    }
   }
-  return { ...outcome(copy), path, final: copy };
+}
+export function step(s, b) {
+  if (b.done) return;
+  const prev = b.y;
+  b.time += dt;
+  b.x += b.vx * dt + 0.5 * b.air * dt * dt;
+  b.vx += b.air * dt;
+  b.y += b.vy * dt - 0.5 * gravity * dt * dt;
+  b.vy -= gravity * dt;
+  b.z += b.vz * dt;
+  b.spin -= dt * 5;
+  b.trail.push({ x: b.x, y: b.y, z: b.z });
+  if (b.trail.length > 18) b.trail.shift();
+  if (!b.made && !b.blocked) {
+    if (b.time < 0.65) contest(s, b);
+    if (
+      b.z <= impact &&
+      b.vz < 0 &&
+      b.z > glass - 0.1 &&
+      Math.abs(b.x) < 1.01 &&
+      b.y > 2.92 &&
+      b.y < 4.25
+    ) {
+      b.z = impact + (impact - b.z) * bounce;
+      b.vz *= -bounce;
+      b.glass = true;
+    }
+    iron(b);
+    if (
+      prev >= hoop &&
+      b.y < hoop &&
+      Math.hypot(b.x, b.z) < rim - radius + 0.01
+    ) {
+      b.made = true;
+      b.scoredAt = b.time;
+      b.vx *= 0.23;
+      b.vz *= 0.23;
+    }
+  }
+  if (b.y < radius) {
+    b.y = radius;
+    b.vy = Math.abs(b.vy) * 0.53;
+    b.vz *= 0.7;
+    b.vx *= 0.7;
+    b.bouncedAt ??= b.time;
+  }
+  b.done = !!(
+    b.time > 2.65 ||
+    (b.bouncedAt && b.time - b.bouncedAt > 0.3) ||
+    (b.made && b.time - b.scoredAt > 0.68) ||
+    (b.blocked && b.time > 0.82)
+  );
 }

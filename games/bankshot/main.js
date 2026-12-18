@@ -1,215 +1,108 @@
 import { tilt } from "../shared/tilt.js";
 import {
-  goals,
-  perks,
-  start,
-  table,
-  choose,
-  offers,
+  create,
+  advance,
+  balls,
+  clamp,
+  courts,
+  moveGuards,
+  pose,
+  possession,
+  provoke,
+  score,
   today,
-  total,
-  maxLife,
-} from "./run.js";
-import { launch, preview, step, resolve, dt, cleared } from "./physics.js";
-import { felt, render } from "./render.js";
-
-const $ = (id) => document.getElementById(id);
-const canvas = document.querySelector("canvas"),
-  c = canvas.getContext("2d");
-const dialog = document.querySelector("dialog"),
-  sensor = tilt("bankshot");
+  swipeLength,
+} from "./run.js?v=hoops1";
+import { aim, step, dt } from "./physics.js?v=hoops1";
+import { renderer } from "./render.js?v=hoops1";
+const $ = (id) => document.getElementById(id),
+  canvas = $("court"),
+  scene = renderer(canvas);
+const dialog = document.querySelector("dialog");
+const sensor = tilt("bankshot");
 const touch = navigator.maxTouchPoints > 0;
+const names = {
+  tour: "Street tour",
+  daily: "Daily run",
+  free: "Shootaround",
+  called: "Called shots",
+};
+const rand = () => Math.floor(Math.random() * 2147483646) + 1;
 let run,
   s,
-  bg,
-  aim,
-  power,
-  forecast,
-  mode,
-  phaseTime,
-  acc,
+  b,
+  control,
+  phase,
+  acc = 0,
+  elapsed = 0,
   last,
-  spin = 0,
   fx = [],
-  trail = [];
-let key = new Set(),
-  pointer = null,
-  muted = false,
-  audio;
-function tone(f, end, vol = 0.045, duration = 0.12) {
+  keys = new Set(),
+  result;
+let audio,
+  muted = false;
+function tone(a, z, dur = 0.13, vol = 0.09, shape = "triangle") {
   if (muted) return;
   try {
     audio ??= new AudioContext();
     if (audio.state === "suspended") audio.resume();
     const osc = audio.createOscillator(),
-      gain = audio.createGain(),
+      g = audio.createGain(),
       t = audio.currentTime;
-    osc.connect(gain).connect(audio.destination);
-    osc.type = "triangle";
-    osc.frequency.value = f;
-    osc.frequency.exponentialRampToValueAtTime(end, t + duration);
-    gain.gain.value = vol;
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.start();
-    osc.stop(t + duration);
+    osc.type = shape;
+    osc.connect(g).connect(audio.destination);
+    osc.frequency.value = a;
+    osc.frequency.exponentialRampToValueAtTime(z, t + dur);
+    g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.start(t);
+    osc.stop(t + dur);
   } catch {}
 }
-function icon(id) {
-  return '<svg viewBox="0 0 24 24"><path d="' + perks[id][2] + '"/></svg>';
-}
-function perk(id) {
-  const [name, description] = perks[id];
-  return (
-    icon(id) + "<span>" + name + "<small>" + description + "</small></span>"
-  );
+function swish() {
+  if (muted || !audio) return;
+  const n = Math.round(audio.sampleRate * 0.28);
+  const buffer = audio.createBuffer(1, n, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < n; i++)
+    data[i] =
+      (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) * (1 - i / n);
+  const noise = audio.createBufferSource(),
+    filter = audio.createBiquadFilter(),
+    gain = audio.createGain();
+  noise.buffer = buffer;
+  filter.type = "bandpass";
+  filter.frequency.value = 3400;
+  filter.frequency.exponentialRampToValueAtTime(950, audio.currentTime + 0.26);
+  gain.gain.value = 0.32;
+  noise.connect(filter).connect(gain).connect(audio.destination);
+  noise.start();
 }
 function read(k) {
   try {
-    return Number(localStorage.getItem("bankshot." + k)) || 0;
+    return +localStorage.getItem("street." + k) || 0;
   } catch {
     return 0;
   }
 }
 function write(k, v) {
   try {
-    localStorage.setItem("bankshot." + k, v);
+    localStorage.setItem("street." + k, v);
   } catch {}
 }
-function status() {
-  $("level").textContent =
-    (run.daily ? "Daily " : run.trick ? "Trick " : "Table ") +
-    run.level +
-    " / " +
-    total;
-  $("life").textContent = "♥".repeat(run.life) + "♡".repeat(maxLife - run.life);
-  $("life").setAttribute("aria-label", run.life + " hearts");
-  $("score").textContent = String(run.points).padStart(5, "0") + " pts";
-  $("progress").innerHTML = Array.from(
-    { length: total },
-    (_, i) =>
-      '<span class="' +
-      (i + 1 < run.level ? "done" : i + 1 === run.level ? "now" : "") +
-      '"></span>',
-  ).join("");
-  $("shots").classList.toggle("warn", s.shots <= 0);
-  $("shots").textContent =
-    s.shots < 1 ? "Overtime" : s.shots + (s.shots === 1 ? " shot" : " shots");
-  $("goal").textContent = goals[s.goal];
-  $("build").replaceChildren();
-  for (const id of run.perks) {
-    const btn = document.createElement("button");
-    btn.innerHTML = icon(id);
-    btn.title = perks[id][0];
-    btn.setAttribute("aria-label", btn.title);
-    btn.onclick = menu;
-    $("build").append(btn);
-  }
-}
-function label(text, tone = "") {
-  $("forecast").textContent = text;
-  $("forecast").dataset.tone = tone;
-}
-function predict() {
-  if (mode !== "aim") return;
-  forecast = preview(s, aim, power);
-  const { hits, stars, shots } = forecast.final;
-  const details = [
-    hits ? hits + (hits === 1 ? " hit" : " hits") : "",
-    stars.length < s.stars.length
-      ? "★ +" + (s.stars.length - stars.length)
-      : "",
-  ].filter(Boolean);
-  details.push(
-    forecast.won
-      ? "Table clear"
-      : forecast.hurt
-        ? shots < 0
-          ? "Overtime −1 ♥"
-          : "Danger −1 ♥"
-        : "Safe landing",
-  );
-  label(
-    details.join("  ·  "),
-    forecast.won ? "win" : forecast.hurt ? "bad" : "",
-  );
-}
-function setPower(p) {
-  if (mode !== "aim") return;
-  power = p;
-  for (const b of $("power").children)
-    b.setAttribute("aria-pressed", String(+b.dataset.p === p));
-  predict();
-}
-function ready() {
-  mode = "aim";
-  acc = 0;
-  fx = [];
-  trail = [];
-  pointer = null;
-  $("shoot").disabled = false;
-  for (const b of $("power").children) b.disabled = false;
-  status();
-  setPower(power);
-  $("hint").textContent = run.trick
-    ? "Bounce off a rail or bumper before a direct hit."
-    : s.shots <= 0
-      ? "Clear now or collect a star to avoid overtime."
-      : run.turns === 0
-        ? touch
-          ? "Drag to aim. Tap Shoot. Stars add a shot."
-          : "Drag to aim. Space to shoot. Stars add a shot."
-        : s.goal === "stars"
-          ? "Stars give +1 shot. You can ignore the bots."
-          : s.goal === "crown"
-            ? "Take out the crowned bot. Ignore its guards."
-            : "Avoid the red zones. Stars add a shot.";
-}
-function next() {
-  s = table(run);
-  bg = felt(run.level);
-  power = 1;
-  const target = s.goal === "stars" ? s.stars[0] : s.bots[0];
-  aim =
-    run.level === 1 && !run.trick
-      ? Math.atan2(target.y - s.player.y, target.x - s.player.x)
-      : -Math.PI / 2 + 0.22;
-  ready();
-}
-function begin(
-  daily = false,
-  seed = daily ? today() : 1 + Math.floor(Math.random() * 2147483646),
-  trick = false,
-) {
-  run = start(seed, daily, trick);
-  next();
-}
-function shoot() {
-  if (dialog.open || mode !== "aim") return;
-  tone(520, 85, 0.1, 0.22);
-  mode = "roll";
-  forecast = null;
-  acc = 0;
-  pointer = null;
-  $("shoot").disabled = true;
-  for (const b of $("power").children) b.disabled = true;
-  launch(s, aim, power);
-  label("Rolling…");
-}
-function panel(eyebrow, title, text, items, canClose = true) {
-  key.clear();
-  pointer = null;
-  dialog.dataset.dismiss = String(canClose);
-  $("eyebrow").textContent = eyebrow;
-  $("title").textContent = title;
-  $("detail").innerHTML = text;
+function panel(caption, heading, copy, items, dismiss = true) {
+  reset();
+  $("caption").textContent = caption;
+  $("heading").textContent = heading;
+  $("copy").innerHTML = copy;
   $("actions").replaceChildren();
-  for (const [html, action, style] of items) {
+  dialog.dataset.dismiss = String(dismiss);
+  for (const [name, action] of items) {
     const btn = document.createElement("button");
-    btn.innerHTML = html;
-    btn.className = style || "";
+    btn.textContent = name;
     btn.onclick = () => {
       dialog.close();
-      action();
+      action?.();
     };
     $("actions").append(btn);
   }
@@ -219,274 +112,481 @@ function panel(eyebrow, title, text, items, canClose = true) {
 dialog.oncancel = (e) => {
   if (dialog.dataset.dismiss === "false") e.preventDefault();
 };
-function challenges() {
-  return read("unlocked")
-    ? [
-        [
-          "Trick shots <small>Bank first to deal direct damage. Best score " +
-            read("trick") +
-            "</small>",
-          () => begin(false, undefined, true),
-        ],
-      ]
-    : [];
+function called() {
+  panel(
+    "Survival / Three lives",
+    "Called shots",
+    "Make the trick shown before each shot. A miss or the wrong trick costs one life. Score four calls to bring in wind and eight for a double team.<p><b>Fake</b> means tap, wait for the defender to start landing, then release your shot. For a <b>swish</b>, avoid both glass and rim.</p>Best run · " +
+      read("called") +
+      " calls",
+    [
+      ["Start challenge", () => begin("called")],
+      ["Back", pause],
+    ],
+    false,
+  );
 }
-function menu() {
+function pause() {
   if (dialog.open) return;
-  const build = run.perks
-    .map((id) => '<div class="perk">' + perk(id) + "</div>")
-    .join("");
-  const dailyBest = read("date") === today() ? read("daily") : 0;
   panel(
-    "Table " + run.level + " / " + total,
-    "Run menu",
-    "Best score <b>" +
-      read("best") +
+    names[run.mode] + "  /  " + courts[run.level].name,
+    "Time out",
+    "Best tour <b>" +
+      read("tour") +
       "</b> · Daily best <b>" +
-      dailyBest +
-      "</b>" +
-      build,
+      (read("date") === today() ? read("daily") : 0) +
+      "</b>",
     [
-      ["Resume", () => {}, "go"],
-      ["How to play", help],
-      ...challenges(),
-      [
-        "Daily table <small>Restart on today’s shared layout</small>",
-        () => begin(true),
-      ],
-      ["New run <small>Start over with fresh tables</small>", () => begin()],
+      ["Resume"],
+      ["How to play", guide],
+      ["New street tour", () => begin()],
+      ["Called shots · three lives", called],
+      ["Daily run · same shots for everyone", () => begin("daily")],
+      ["Shootaround · unlimited shots", () => begin("free")],
     ],
   );
 }
-function help() {
+function guide() {
   panel(
-    "Bankshot / Field guide",
+    "Bankshot / Street basketball",
     "How to play",
-    "<p><b>Aim from the white ball.</b> Tap or drag anywhere on the table, or use ← →. Pick Soft, Mid or Max with 1–3. Press Shoot or Space. On a phone, Tilt rotates your aim.</p>" +
-      "<p><b>Look for a safe landing.</b> The dots show your path. Red zones show where surviving bots fire after the shot. Passing through is safe. Landing there costs one heart.</p>" +
-      "<p><b>Smash bots together.</b> Each hit removes a pip. Lasers switch axes, purple mines blast a circle and blue snipers target your starting spot. Chain hits to score more.</p>" +
-      "<p><b>Gold stars give an extra shot.</b> In overtime each shot costs a heart unless you clear the table or regain a shot. Clear five tables to win.</p>",
-    [["Got it", () => {}, "go"]],
+    "<p><b>Swipe up</b> anywhere and release on green for a swish or gold for a bank. Drag sideways to center the dot. Desktop players can hold and release Space, and aim with ← →.</p>" +
+      "<p><b>Fake</b> with a tap or F. Bait the defender into a jump and shoot as they land. Choose <b>Rainbow</b> or R for a higher arc. Two regular baskets recharge it.</p>" +
+      "<p>Beat each court’s target in six attempts. Buckets earn 2 points, or 3 from deep. Swishes, banks, rainbows, successful fakes and streaks of three or more add a point each.</p>" +
+      "<p>The shot clock starts on your first move. On a phone, enable Tilt and lean left or right to aim into the wind.</p>",
+    [["Back to court"]],
   );
 }
-function end(won) {
-  const recordKey = run.trick ? "trick" : "best";
-  const record = read(recordKey);
-  const unlocked = won && !read("unlocked");
-  if (won) write("unlocked", 1);
-  write(recordKey, Math.max(run.points, record));
-  if (run.daily) {
-    const prior = read("date") === run.seed ? read("daily") : 0;
-    write("daily", Math.max(prior, run.points));
-    write("date", run.seed);
-  }
-  panel(
-    (run.daily ? "Daily / " : "") + "Table " + run.level + " of 5",
-    won ? "King defeated" : "Out of hearts",
-    "<b>" +
-      run.points +
-      " points</b>" +
-      (run.points > record ? " · New best!" : "") +
-      "<br>" +
-      run.turns +
-      " shots · Best combo ×" +
-      run.combo +
-      "<p>" +
-      (unlocked
-        ? "Trick shots unlocked! Bounce off a rail or bumper before your ball can hurt a bot."
-        : won
-          ? "Try a new set of powers or chase a better score on the same layout."
-          : "Line up a bank shot. Look for a safe landing before you fire.") +
-      "</p>",
-    [
-      ["New run", () => begin(), "go"],
-      ...challenges(),
-      ["Retry these tables", () => begin(run.daily, run.seed, run.trick)],
-      ["Daily table", () => begin(true)],
-    ],
-    false,
-  );
+function reset() {
+  keys.clear();
+  control = {
+    side: 0,
+    adjust: 0,
+    active: false,
+    power: 0,
+    pointer: null,
+    held: 0,
+    moveX: 0,
+  };
 }
-function finishShot() {
-  const { won, hurt } = resolve(run, s);
-  status();
-  if (hurt) tone(160, 36, 0.16, 0.4);
-  if (!run.life) {
-    mode = "over";
-    end(false);
-    return;
-  }
-  if (!won) {
-    ready();
-    return;
-  }
-  mode = "over";
-  tone(620, 1450, 0.09, 0.5);
-  if (run.level === total) {
-    end(true);
-    return;
-  }
-  const upcoming = table({ ...run, level: run.level + 1 });
-  panel(
-    "Table " + run.level + " clear · " + run.points + " pts",
-    "Pick an upgrade",
-    "Next up · <b>" + goals[upcoming.goal] + "</b>",
-    offers(run).map((id) => [
-      perk(id),
-      () => {
-        choose(run, id);
-        tone(480, 800);
-        next();
-      },
-      "perk",
-    ]),
-    false,
+function updateScore() {
+  const level = courts[run.level],
+    free = run.mode === "free";
+  $("pts").textContent = run.points;
+  $("target").textContent = free ? "" : "/" + level.target;
+  $("mode").textContent =
+    names[run.mode] + (free ? "" : "  ·  " + (run.level + 1) + "/3");
+  $("name").textContent = level.name;
+  $("shots").innerHTML = free
+    ? run.made + " / " + run.taken + " made"
+    : Array.from(
+        { length: balls },
+        (_, i) => '<span class="' + (i < run.shot ? "spent" : "") + '"></span>',
+      ).join("");
+  $("shots").setAttribute(
+    "aria-label",
+    free ? "Unlimited shots" : balls - run.shot + " shots left",
   );
+  if (s.call) {
+    $("mode").textContent = "Called shots";
+    $("name").textContent = s.call;
+    $("pts").textContent = run.hits;
+    $("target").textContent = "";
+    $("shots").textContent = "♥ ".repeat(run.lives);
+    $("shots").setAttribute("aria-label", run.lives + " lives");
+  }
+  $("weather").hidden = !s.wind;
+  $("weather").textContent =
+    "Wind " +
+    (s.wind > 0 ? "→" : "←") +
+    "  ·  Aim " +
+    (s.wind > 0 ? "left" : "right");
+  $("streak").hidden = run.chain < 2;
+  $("streak").textContent = run.chain + " IN A ROW";
+  $("rainbow").disabled = phase !== "ready" || run.charge < 2;
+  $("rainbow").setAttribute("aria-pressed", String(run.rainbow));
+  $("energy").style.setProperty("--charge", run.charge * 50 + "%");
+  $("fake").disabled = phase !== "ready";
 }
-function effects(e) {
-  const { kind, x, y } = e;
-  if (kind === "arc" || kind === "blast") {
-    fx.push({ ...e, life: 1 });
+function nextBall() {
+  phase = "ready";
+  b = null;
+  s = possession(run);
+  fx = [];
+  acc = 0;
+  reset();
+  $("feedback").hidden = true;
+  updateScore();
+}
+function begin(mode = "tour", seed = mode === "daily" ? today() : rand()) {
+  run = create(seed, mode);
+  nextBall();
+}
+function endCourt() {
+  if (run.mode === "called") {
+    write("called", Math.max(run.hits, read("called")));
+    panel(
+      "Called shots / Survival",
+      "Out of lives",
+      "Tricks made <b>" +
+        run.hits +
+        "</b> · Personal best <b>" +
+        read("called") +
+        "</b><p>Tap to fake, release on green for a swish, or on gold to play the glass.</p>",
+      [
+        ["Try again", () => begin("called")],
+        ["Street tour", () => begin()],
+        ["Shootaround", () => begin("free")],
+      ],
+      false,
+    );
     return;
   }
-  if (kind === "rail" || kind === "pin") tone(kind === "pin" ? 680 : 320, 128);
-  else {
-    const star = kind === "star";
-    tone(star ? 1030 : 260 + 65 * s.hits, star ? 1460 : 72, 0.12, 0.22);
-    const text =
-      kind === "block"
-        ? "Bank first"
-        : star
-          ? "★ +1"
-          : e.amount > 1
-            ? "−" + e.amount
-            : s.hits > 1
-              ? "×" + s.hits
-              : "−1";
-    fx.push({ kind: "text", life: 1, text, x, y, id: e.id });
-    label(
-      s.hits + (s.hits === 1 ? " hit" : " hits") + "  ·  +" + s.value + " pts",
-      "win",
+  const win = result.pass && run.level === 2;
+  if (!result.pass || win) {
+    if (run.mode === "daily" && read("date") !== run.seed) {
+      write("date", run.seed);
+      write("daily", 0);
+    }
+    write(run.mode, Math.max(read(run.mode), run.total));
+  }
+  const heading = !result.pass
+    ? "Time to regroup"
+    : win
+      ? "Court champ"
+      : "Court cleared";
+  const info =
+    run.points +
+    " of " +
+    courts[run.level].target +
+    " points · " +
+    run.made +
+    "/" +
+    run.taken +
+    " made overall<br>Best streak " +
+    run.peak +
+    " · Total " +
+    run.total +
+    " points";
+  if (result.pass && !win) {
+    const upcoming = courts[run.level + 1];
+    panel(
+      courts[run.level].name,
+      heading,
+      info +
+        "<p><b>" +
+        upcoming.name +
+        "</b> · " +
+        upcoming.target +
+        " points in six shots.</p>" +
+        upcoming.info,
+      [
+        [
+          "Next court",
+          () => {
+            advance(run);
+            nextBall();
+          },
+        ],
+      ],
+      false,
+    );
+  } else {
+    panel(
+      names[run.mode] + " / " + courts[run.level].name,
+      heading,
+      info +
+        "<p>" +
+        (win
+          ? "All three courts cleared. Try a fresh run or improve your score."
+          : "Tap to fake, then let the defender land before you shoot.") +
+        "</p>",
+      [
+        ["Run it back", () => begin(run.mode, run.seed)],
+        ["New street tour", () => begin()],
+        ["Daily run", () => begin("daily")],
+        ["Shootaround", () => begin("free")],
+      ],
+      false,
     );
   }
-  for (let i = 0; i < (kind === "rail" ? 5 : 15); i++) {
-    const a = Math.random() * Math.PI * 2,
-      v = 30 + Math.random() * 160;
-    fx.push({
-      x,
-      y,
-      life: 1,
-      r: Math.random() * 3 + 1,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      color: i % 2 ? "#ffce52" : "#fff2ce",
+}
+function fake() {
+  if (phase !== "ready" || dialog.open || s.age < (s.fakeAt ?? -3) + 1.24)
+    return;
+  run.started = true;
+  provoke(s);
+  s.fakeAt = s.age;
+  reset();
+  tone(225, 71, 0.17);
+}
+function rainbow() {
+  if (phase !== "ready" || dialog.open || run.charge < 2) return;
+  run.rainbow = !run.rainbow;
+  updateScore();
+  tone(360, run.rainbow ? 960 : 230, 0.23);
+}
+function charge() {
+  if (dialog.open || phase !== "ready" || control.active) return;
+  run.started = true;
+  control.active = true;
+  control.held = 0;
+  provoke(s);
+}
+function release() {
+  if (!control.active || phase !== "ready" || dialog.open) return;
+  control.active = false;
+  control.pointer = null;
+  if (control.power < 0.24) {
+    fake();
+    control.power = 0;
+    return;
+  }
+  s.launched = true;
+  s.fooled =
+    s.age - (s.fakeAt ?? -3) < 1.8 &&
+    s.guards.some((g) => {
+      const { elapsed } = pose(s, g);
+      return elapsed > 0.68 && elapsed < 1.55;
     });
-  }
+  b = aim(s, control.power, control.side, run.rainbow);
+  if (run.rainbow) run.charge = 0;
+  run.rainbow = false;
+  phase = "flight";
+  updateScore();
+  tone(380, 70, 0.28, 0.06);
 }
-function advance() {
-  const before = s.hits;
-  const done = step(s);
-  if (s.tick % 2 === 0) {
-    trail.push({ x: s.player.x, y: s.player.y });
-    if (trail.length > 13) trail.shift();
+function feedback() {
+  if (phase === "result") return;
+  result = score(run, s, b);
+  phase = "result";
+  elapsed = 0;
+  updateScore();
+  const f = $("feedback");
+  f.hidden = false;
+  f.innerHTML =
+    result.labels[0] +
+    (result.pts ? " +" + result.pts : "") +
+    "<span>" +
+    result.labels.slice(1).join("  ·  ") +
+    "</span>";
+  if (b.made) swish();
+  if (result.pts) {
+    tone(640, 1340, 0.3);
+    tone(950, 1800, 0.42, 0.035);
+    for (let i = 0; i < 42; i++) {
+      fx.push({
+        x: 0,
+        y: 0,
+        life: 0.69 + Math.random() * 0.32,
+        vx: Math.random() * 410 - 205,
+        vy: -Math.random() * 275,
+        color: ["#ffbb33", "#fff1bc", "#58ffdc", "#ff5655"][i % 4],
+      });
+    }
+  } else tone(123, 52, 0.34);
+}
+function advanceStep() {
+  moveGuards(s, dt);
+  for (const f of fx) {
+    f.life -= dt;
+    f.vy += dt * 490;
+    f.x += dt * f.vx;
+    f.y += dt * f.vy;
   }
-  spin += s.player.vx * dt * 0.05;
-  for (const e of s.events) effects(e);
-  if (done) {
-    trail = [];
-    mode = cleared(s) ? "clear" : "fire";
-    phaseTime = 0.48;
-    label(
-      mode === "clear" ? "Table clear!" : "Bots firing…",
-      mode === "clear" ? "win" : "bad",
+  if (phase === "ready") {
+    if (run.started && run.mode !== "free") {
+      s.clock = Math.max(0, s.clock - dt);
+      if (!s.clock) {
+        reset();
+        s.launched = true;
+        b = { timeout: true, done: true };
+        feedback();
+        return;
+      }
+    }
+    control.adjust = clamp(
+      control.adjust +
+        dt *
+          0.65 *
+          (Number(key("ArrowRight", "KeyD")) -
+            Number(key("ArrowLeft", "KeyA"))),
+      -0.85,
+      0.85,
     );
-  } else if (before !== s.hits) acc = 0;
-}
-function rotate(elapsed) {
-  if (pointer !== null) return;
-  const axis =
-    Number(key.has("ArrowRight") || key.has("KeyD")) -
-    Number(key.has("ArrowLeft") || key.has("KeyA"));
-  const turn = axis || sensor.x;
-  if (turn) {
-    aim += elapsed * turn * (key.has("ShiftLeft") ? 0.38 : 2.1);
-    predict();
+    control.side = clamp(
+      control.adjust + control.moveX + (sensor.active ? sensor.x * 0.76 : 0),
+      -1,
+      1,
+    );
+    if (control.active && control.pointer === null) {
+      control.held += dt;
+      control.power = 1 - Math.abs(1 - (control.held % 2));
+    }
+  } else if (phase === "flight" || (phase === "result" && !b.done)) {
+    const wasBoard = b.glass,
+      wasIron = b.rim;
+    step(s, b);
+    if (!wasBoard && b.glass) tone(165, 51, 0.11, 0.19);
+    if (!wasIron && b.rim) tone(780, 350, 0.16, 0.09, "sine");
+    if (phase === "flight" && (b.made || b.blocked || b.done)) {
+      if (b.blocked) s.flash = 0.55;
+      feedback();
+    }
   }
+  if (phase === "result") {
+    elapsed += dt;
+    if (elapsed > (b.made ? 1.12 : 0.93)) {
+      if (result.done) {
+        phase = "between";
+        endCourt();
+      } else nextBall();
+    }
+  }
+}
+const key = (a, b) => keys.has(a) || keys.has(b);
+function label(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
+function hud() {
+  const timer = Math.max(0, Math.ceil(s.clock));
+  label("clock", run.mode === "free" ? "∞" : String(timer).padStart(2, "0"));
+  $("clock").classList.toggle("urgent", timer <= 3);
+  const power = control.power;
+  let action = touch ? "Swipe up to shoot" : "Drag up to shoot",
+    hint = touch
+      ? "Release on green or gold"
+      : "Or hold Space · release on green or gold";
+  if (run.rainbow) action = "Rainbow ready";
+  if (s.far) action = "Deep three";
+  if (s.wind) hint = "Center the dot on the rim";
+  if (run.shot && !s.wind) hint = "Tap to fake a shot";
+  if (s.age - (s.fakeAt ?? -3) < 1.42) {
+    action = "Pump fake";
+    hint = "Shoot as they land";
+  }
+  if (control.active) {
+    action =
+      power < 0.585
+        ? "More power"
+        : power <= 0.66
+          ? "Swish"
+          : power < 0.81
+            ? "More for glass"
+            : power < 0.915
+              ? "Bank shot"
+              : "Too strong";
+    hint = "Release to shoot";
+  }
+  if (s.call && phase === "ready" && !control.active) {
+    action = s.call;
+    hint = s.call.includes("Fake")
+      ? "Fake, wait, then shoot"
+      : s.call.includes("Rainbow")
+        ? "Arm Rainbow, then shoot"
+        : s.call === "Bank"
+          ? "Release on gold"
+          : "Release on green";
+  }
+  if (phase !== "ready") {
+    action = phase === "result" ? "" : b.rainbow ? "Rainbow" : "In the air";
+    hint = "";
+  }
+  label("advice", action);
+  label("hint", hint);
+  $("advice").style.color =
+    control.active && action === "Swish"
+      ? "#74ffe4"
+      : control.active && action === "Bank shot"
+        ? "#ffbf46"
+        : "";
 }
 function frame(now) {
-  const elapsed = Math.min(0.055, (now - (last ?? now)) * 0.001);
+  const delta = Math.min(0.08, (now - (last ?? now)) / 1000);
   last = now;
   if (!dialog.open) {
-    if (mode === "aim") rotate(elapsed);
-    else if (mode === "roll") {
-      acc += elapsed;
-      while (acc >= dt && mode === "roll") {
-        acc -= dt;
-        advance();
-      }
-    } else if (mode !== "over") {
-      phaseTime -= elapsed;
-      if (phaseTime <= 0) finishShot();
+    acc += delta;
+    while (acc >= dt && !dialog.open) {
+      acc -= dt;
+      advanceStep();
     }
-    fx = fx.filter((f) => {
-      f.life -= elapsed * (f.kind === "text" ? 1.6 : 2.8);
-      if (f.vx !== undefined) {
-        f.x += f.vx * elapsed;
-        f.y += f.vy * elapsed;
-      }
-      return f.life > 0;
-    });
-    render(c, bg, s, forecast, mode, fx, now / 1000, spin, trail);
+    const fakeAge = s.age - (s.fakeAt ?? -5);
+    scene.draw(
+      s,
+      b?.timeout ? null : b,
+      run,
+      fakeAge < 0.33 && !control.active && !b
+        ? { ...control, power: Math.sin((fakeAge / 0.33) * Math.PI) }
+        : control,
+      now * 0.001,
+      fx,
+    );
+    hud();
   }
   requestAnimationFrame(frame);
 }
-function steer(e) {
-  if (pointer !== e.pointerId || mode !== "aim") return;
-  const rect = canvas.getBoundingClientRect();
-  const x = ((e.clientX - rect.left) * 400) / rect.width - s.player.x;
-  const y = ((e.clientY - rect.top) * 540) / rect.height - s.player.y;
-  if (Math.hypot(x, y) > 6) {
-    aim = Math.atan2(y, x);
-    predict();
-  }
+function drag(e) {
+  if (e.pointerId !== control.pointer || phase !== "ready") return;
+  const dy = control.y - e.clientY,
+    dx = e.clientX - control.x;
+  control.power = clamp(dy / swipeLength(innerWidth, innerHeight), 0, 1);
+  control.moveX =
+    (Math.sign(dx) * Math.max(0, Math.abs(dx) - 7)) /
+    Math.min(240, innerWidth * 0.43);
+  control.side = clamp(
+    control.adjust + control.moveX + (sensor.active ? sensor.x * 0.76 : 0),
+    -1,
+    1,
+  );
 }
 canvas.onpointerdown = (e) => {
-  if (mode !== "aim" || pointer !== null) return;
-  pointer = e.pointerId;
-  canvas.setPointerCapture(pointer);
-  steer(e);
+  if (phase !== "ready" || control.active || e.button > 0) return;
+  charge();
+  control.pointer = e.pointerId;
+  control.x = e.clientX;
+  control.y = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+  drag(e);
 };
-canvas.onpointermove = steer;
+canvas.onpointermove = drag;
+canvas.onpointerup = (e) => {
+  if (e.pointerId === control.pointer) {
+    drag(e);
+    release();
+  }
+};
 canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
-  if (pointer === e.pointerId) pointer = null;
+  if (e.pointerId === control.pointer) reset();
 };
 window.onkeydown = (e) => {
   if (dialog.open || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.code === "Escape" && !e.repeat) {
+  if (e.code === "Escape") {
     e.preventDefault();
-    menu();
+    if (!e.repeat) pause();
     return;
   }
-  if (e.code === "Space") {
-    e.preventDefault();
-    if (!e.repeat) shoot();
-  }
-  if (e.code === "ArrowRight" || e.code === "ArrowLeft") e.preventDefault();
-  if (["Digit1", "Digit2", "Digit3"].includes(e.code))
-    setPower(Number(e.code.at(-1)) - 1);
-  key.add(e.code);
+  if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === "Space") charge();
+  if (e.code === "KeyF") fake();
+  if (e.code === "KeyR") rainbow();
+  keys.add(e.code);
 };
-window.onkeyup = (e) => key.delete(e.code);
+window.onkeyup = (e) => {
+  keys.delete(e.code);
+  if (e.code === "Space" && control.pointer === null) release();
+};
 window.onblur = () => {
-  key.clear();
-  pointer = null;
+  if (run.started) pause();
+  else reset();
 };
 document.onvisibilitychange = () => {
-  if (document.hidden && !dialog.open && mode !== "aim") menu();
+  if (document.hidden && run.started) pause();
 };
-$("menu").onclick = menu;
-$("help").onclick = help;
-$("shoot").onclick = shoot;
+window.onresize = scene.resize;
+$("fake").onclick = fake;
+$("rainbow").onclick = rainbow;
+$("pause").onclick = pause;
 $("sound").onclick = () => {
   muted = !muted;
   $("sound").setAttribute("aria-pressed", String(!muted));
@@ -497,8 +597,7 @@ $("sound").onclick = () => {
       "M3 10h4l5-5v14l-5-5H3z" +
         (muted ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8m3-11q7 7 0 14"),
     );
-  if (!muted) tone(600, 800);
+  if (!muted) tone(570, 920);
 };
-for (const b of $("power").children) b.onclick = () => setPower(+b.dataset.p);
 begin();
 requestAnimationFrame(frame);
