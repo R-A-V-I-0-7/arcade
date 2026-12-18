@@ -1,3 +1,5 @@
+import { tilt } from "../shared/tilt.js";
+tilt("peak");
 import {
   ink,
   mint,

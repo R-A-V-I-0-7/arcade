@@ -53,6 +53,8 @@ p{text-align:left;margin:1.8vh 0} b{color:#9ff7ff}
 <section id="overlay" hidden><div class="label" id="caption"></div><h2 id="heading"></h2><div id="copy"></div><button class="primary" id="ok"></button><button class="secondary" id="back">Main menu</button></section>
 <script>
 'use strict';
+let motion={x:0,y:0};
+import('../shared/tilt.js').then(({tilt})=>{motion=tilt('echo')}).catch(()=>{});
 const $=id=>document.getElementById(id),canvas=$('view'),c=canvas.getContext('2d'),bg=document.createElement('canvas'),g=bg.getContext('2d');
 const tau=Math.PI*2,{sin,cos,hypot,random,floor,min,max}=Math,clamp=(n,a,b)=>min(b,max(a,n));
 let w,h,d,t=0,state='home',touch=matchMedia('(pointer:coarse)').matches,record=0;
@@ -231,6 +233,10 @@ function update(dt){
  clock+=dt;
  let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),
  y=dy+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp));
+ if(stickId===null&&!x&&!y){
+ x=motion.x;y=motion.y;
+ $('knob').style.transform='translate('+x*29+'px,'+y*29+'px)'
+ }
  let speed=dt*4.2/max(1,hypot(x,y));
  trail.push(player);if(trail.length>14)trail.shift();
  move('x',x*speed);move('y',y*speed);

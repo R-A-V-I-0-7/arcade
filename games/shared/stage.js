@@ -1,4 +1,6 @@
+import { tilt, steering } from "../shared/tilt.js";
 const name = document.body.className;
+const motion = tilt(name);
 const game = await import("../" + name + "/game.js");
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
@@ -171,7 +173,7 @@ function frame(t) {
   if (mode !== "paused") elapsed += dt;
   if (mode === "play") {
     const inputs = new Set(pressed.values()),
-      steer = Number(inputs.has("right")) - Number(inputs.has("left"));
+      steer = steering(inputs.has("left"), inputs.has("right"), motion.x);
     acc += dt;
     while (acc >= 1 / 120 && mode === "play") {
       acc -= 1 / 120;

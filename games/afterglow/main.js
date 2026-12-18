@@ -1,3 +1,5 @@
+import { tilt, steering } from "../shared/tilt.js";
+const motion = tilt("afterglow");
 import { race, routes, step, distance } from "./physics.js";
 import { world } from "./world.js";
 const $ = (s) => document.querySelector(s),
@@ -130,7 +132,7 @@ function input() {
   for (let b of document.querySelectorAll("section button"))
     b.classList.toggle("down", held.has(b.id));
   return {
-    turn: Number(held.has("right")) - Number(held.has("left")),
+    turn: steering(held.has("left"), held.has("right"), motion.x),
     brake: held.has("brake"),
     boost: held.has("boost"),
   };
