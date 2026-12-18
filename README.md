@@ -1,14 +1,26 @@
 # Arcade
 
+[Play the arcade](https://r-a-v-i-0-7.github.io/arcade/). GitHub Pages serves the root of the main branch. Updates to main publish automatically.
+
 Serve the project root with `python3 -m http.server 8000` and open http://localhost:8000. The arcade uses browser ES modules, so opening the HTML directly via file:// will not load the game. No frontend build or runtime packages are required.
 
 ## Games
+
+- [Bankshot](games/bankshot/) — Tactical pool. Aim, select power and shoot to knock out bots or collect stars. Choose upgrades after each table. Clear the fifth table to unlock Trick shots.
 
 - [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Use A/D, the arrow keys or touch.
 - [Selene](games/selene/index.html) — Land at three lunar sites. Lateral thrusters use A/D or arrows. Brake with Space, W, ↑ or the thrust button. The dotted path projects free fall.
 
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
 - [ECHO](games/echo/index.html) — Navigate a fading maze with sonar. Move with arrows, WASD or touch. Press Space or tap the sonar control. Browser Back returns to the arcade.
+
+## Bankshot
+
+Tap or drag anywhere on the table to aim. Left and right arrows rotate the shot, Shift slows aiming, 1–3 change power, and Space shoots. On phones Tilt rotates the aim. The dotted forecast and red danger areas show the predicted landing and enemy attacks. A star restores one shot. A non-clearing shot that ends in a danger area or over budget costs one heart, even when both apply.
+
+Use the pause menu for daily tables (the same layout for everyone, reset at midnight UTC). After a run you can replay the same seed with different upgrades. The Trick shots unlock and personal bests are local to this browser.
+
+The seeded layouts and upgrades live in run.js. The preview and live shot share the fixed step simulation in physics.js. The Canvas renderer, gallery art and browser controls are in render.js, cover.js and main.js. Run all tests with `npm test`.
 
 ## Peak Hour development
 
@@ -23,7 +35,7 @@ Run `npm test` with Node 22+ for the simulation tests. The game uses a simplifie
 
 ## Adding games
 
-Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js and games/ in the static deployment. The private hosted copy is a snapshot. Publish it again after changes to the GitHub project.
+Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js and games/ in the static deployment. The separately hosted snapshot does not update with GitHub Pages.
 
 ## Action games
 

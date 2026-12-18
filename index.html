@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Arcade · Ravi</title>
-  <link rel="stylesheet" href="arcade.css" />
+  <link rel="stylesheet" href="arcade.css?v=6" />
   <header>
     <svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M10 3H26Q31 3 34 19Q35 27 24 18H12Q1 27 2 19Q5 3 10 3Z" />
@@ -15,19 +15,14 @@
   <main>
     <h1>Choose a game</h1>
     <div class="games">
-      <a id="afterglow" href="./games/afterglow/index.html">
-        <img
-          width="800"
-          height="480"
-          src="./games/afterglow/cover.webp"
-          alt="Turquoise coupe under neon city lights"
-        />
+      <a id="bankshot" href="./games/bankshot/">
+        <canvas width="800" height="480" aria-hidden="true"></canvas>
         <section>
-          <small>NEW / 3D RACING</small>
-          <h2>Afterglow</h2>
+          <small>NEW / TACTICAL POOL</small>
+          <h2>Bankshot</h2>
           <p>
-            Build your ride, drift through traffic and beat the gold car across
-            three night courses.
+            Bank shots off the rails, smash bots together and stack upgrades
+            across five tables. Can you beat the king?
           </p>
         </section>
       </a>
@@ -75,7 +70,24 @@
           </p>
         </section></a
       >
+      <a id="afterglow" href="./games/afterglow/index.html">
+        <img
+          width="800"
+          height="480"
+          src="./games/afterglow/cover.webp"
+          alt="Turquoise coupe under neon city lights"
+        />
+        <section>
+          <small>3D RACING</small>
+          <h2>Afterglow</h2>
+          <p>
+            Build your ride, drift through traffic and beat the gold car across
+            three night courses.
+          </p>
+        </section>
+      </a>
     </div>
   </main>
+  <script type="module" src="games/bankshot/cover.js"></script>
   <script type="module" src="arcade.js"></script>
 </html>

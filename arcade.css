@@ -122,30 +122,31 @@ p {
     transition: none;
   }
 }
-#afterglow {
+:is(#afterglow, #bankshot) {
   --tone: #78ffea;
   grid-column: 1/-1;
   display: grid;
   grid-template-columns: 55% 1fr;
   background: linear-gradient(120deg, #101b2b, #1d1740);
 }
-#afterglow img {
+:is(#afterglow, #bankshot) img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-#afterglow section {
+:is(#afterglow, #bankshot) section {
   align-self: center;
 }
-#afterglow h2 {
+:is(#afterglow, #bankshot) h2 {
   font-size: clamp(36px, 4vw, 63px);
   font-weight: 1000;
   letter-spacing: -0.06em;
   font-style: italic;
 }
-#afterglow section:after {
+:is(#afterglow, #bankshot) section:after {
   content: "Race now →";
+  border-radius: 28px;
   font-size: 14px;
   font-weight: 800;
   position: static;
@@ -154,15 +155,32 @@ p {
   margin-top: 18px;
 }
 @media (max-width: 700px) {
-  #afterglow {
+  :is(#afterglow, #bankshot) {
     display: block;
   }
-  #afterglow img {
+  :is(#afterglow, #bankshot) img {
     height: auto;
   }
-  #afterglow section:after {
+  :is(#afterglow, #bankshot) section:after {
     width: 115px;
     height: 36px;
     margin-top: 12px;
+  }
+}
+
+#bankshot {
+  --tone: #ffcd55;
+  background: linear-gradient(120deg, #133638, #0d282d);
+}
+#bankshot section:after {
+  content: "Play now →";
+}
+#bankshot canvas {
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 700px) {
+  #bankshot canvas {
+    height: auto;
   }
 }
