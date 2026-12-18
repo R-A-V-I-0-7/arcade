@@ -28,3 +28,9 @@ Create games/<slug>/index.html and link it from the root page with relative path
 ## Action games
 
 Each game exports a deterministic simulation step and a Canvas renderer. The shared stage runs physics at 120 Hz, binds multi-touch controls, auto-pauses in the background and stores best scores locally. The homepage reuses the renderers. The simulation tests exercise all three stages in each game and common failure paths.
+
+## Afterglow
+
+[Afterglow](games/afterglow/index.html) is a WebGL 2 night racer with three courses. Steer with A/D or the left/right arrows, brake with Space or Down, and use nitro with Shift or Up. Brake while turning to drift. Mobile supports simultaneous touch inputs. Garage settings and best times are stored in the browser.
+
+The deterministic physics and traffic model in physics.js is separate from the Three.js city renderer in world.js and the browser controller in main.js. Run the full suite with npm test. The local three.js bundle contains selected Three.js 0.180.0 exports and the geometry utility under the MIT license in THREE-LICENSE.txt. No CDN is required.

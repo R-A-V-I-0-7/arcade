@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1,viewport-fit=cover"
+  />
+  <title>Afterglow · Arcade</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas></canvas>
+    <header>
+      <a href="../../index.html">‹ Arcade</a>
+      <div id="tracker" hidden>
+        <div id="track"></div>
+        <progress max="1" value="0"></progress>
+      </div>
+      <div class="row">
+        <button id="sound">Sound off</button
+        ><button id="pause" hidden>Pause</button>
+      </div>
+    </header>
+    <main id="garage">
+      <small>01 / NIGHT RACING</small>
+      <h1>AFTER<span>GLOW</span></h1>
+      <p>Beat the clock. Outrun the gold car for first place.</p>
+      <div class="row" id="route">
+        <button id="prev" aria-label="Previous course">‹</button><b></b
+        ><button id="next" aria-label="Next course">›</button>
+      </div>
+      <div id="record"></div>
+      <div class="row" id="colors"></div>
+      <div class="row">
+        <button id="wing">Wing on</button
+        ><button id="stripe">Stripes off</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="start">Race now →</button
+        ><button id="help">Controls</button>
+      </div>
+    </main>
+    <div id="hud" hidden>
+      <div id="speed"></div>
+      <div id="msg"></div>
+      <div id="time"></div>
+      <div id="power"><div id="meter"></div></div>
+      <section>
+        <div class="row">
+          <button id="left" aria-label="Steer left">←</button
+          ><button id="right" aria-label="Steer right">→</button>
+        </div>
+        <div class="row">
+          <button id="brake">DRIFT</button><button id="boost">N₂O</button>
+        </div>
+      </section>
+    </div>
+    <dialog>
+      <small>AFTERGLOW</small>
+      <h2></h2>
+      <p></p>
+      <div class="row">
+        <button id="resume" class="primary"></button
+        ><button id="back">Garage</button>
+      </div>
+    </dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
