@@ -1,0 +1,559 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f4e9;
+  color: #172f33;
+  font:
+    15px Arial,
+    sans-serif;
+  --ink: #172f33;
+  --mint: #72ebc2;
+  --yellow: #ffce52;
+  --red: #ff795f;
+}
+main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 24px;
+}
+header,
+.row,
+.brand,
+.stats,
+.tag,
+.buy,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header,
+.row {
+  justify-content: space-between;
+}
+header {
+  margin-bottom: 24px;
+}
+.brand {
+  font: 1000 32px Arial;
+  letter-spacing: -1.9px;
+  transform: skew(-7deg);
+}
+.logo {
+  width: 40px;
+  height: 40px;
+  background: var(--yellow);
+  border: 2px solid;
+  border-radius: 10px;
+  box-shadow: 3px 3px;
+  display: grid;
+  place-items: center;
+}
+.mono,
+small,
+.tag,
+.stats,
+button {
+  font:
+    bold 13px "Courier New",
+    monospace;
+}
+.stats {
+  gap: 24px;
+  font-size: 19px;
+}
+.stats span {
+  display: grid;
+  gap: 3px;
+}
+small {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #496364;
+  text-transform: uppercase;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+  border: 2px solid var(--ink);
+  background: #fffef8;
+  border-radius: 10px;
+  padding: 11px 15px;
+  box-shadow: 0 3px var(--ink);
+  touch-action: manipulation;
+}
+button:hover:enabled {
+  background: #e3fcf3;
+}
+button:active:enabled {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.52;
+  box-shadow: none;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 345px;
+  gap: 20px;
+}
+.panel,
+dialog {
+  border: 2px solid var(--ink);
+  background: #fffef8;
+  border-radius: 17px;
+  box-shadow: 4px 5px var(--ink);
+  overflow: hidden;
+}
+.board {
+  display: flex;
+  flex-direction: column;
+}
+.screen {
+  position: relative;
+  flex: 1;
+  display: grid;
+  align-items: center;
+  background-color: #dbefe7;
+  background-image: radial-gradient(#a3c4bc 1px, transparent 1px);
+  background-size: 17px 17px;
+}
+canvas {
+  width: 100%;
+  display: block;
+}
+.bar {
+  padding: 15px 20px;
+  border-bottom: 2px solid;
+  gap: 4px;
+}
+.tag {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  gap: 8px;
+}
+.tag:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--mint);
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+#traffic {
+  font-size: 13px;
+}
+.bottom {
+  border-top: 2px solid;
+  padding: 20px;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+p {
+  line-height: 1.45;
+  color: #415657;
+  margin: 6px 0 14px;
+}
+.actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.go {
+  font: bold 16px Arial;
+  background: var(--yellow);
+  padding: 14px 23px;
+}
+.go:hover:enabled {
+  background: #ffdf83;
+}
+aside {
+  padding: 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.buy {
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  gap: 10px;
+  box-shadow: 0 2px;
+  flex: 1;
+}
+.buy span {
+  flex: 1;
+  font: bold 15px Arial;
+}
+.buy em {
+  display: block;
+  font: 12px/1.35 Arial;
+  color: #415657;
+  margin-top: 4px;
+}
+.buy strong {
+  font-size: 14px;
+  background: #ffdf87;
+  padding: 5px;
+  border-radius: 6px;
+}
+.icon {
+  width: 36px;
+  height: 38px;
+  flex-shrink: 0;
+}
+#undo {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+#note {
+  font: 13px/1.45 monospace;
+  min-height: 38px;
+}
+#hp {
+  color: #077358;
+}
+#credit {
+  background: #ffe497;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+progress {
+  height: 8px;
+  width: 100%;
+  border: none;
+  display: block;
+  margin: 0 0 13px;
+  accent-color: #168d77;
+}
+progress::-webkit-progress-bar {
+  background: #d8e5df;
+}
+progress::-webkit-progress-value {
+  background: #168d77;
+}
+dialog {
+  width: min(440px, 92vw);
+  color: inherit;
+  padding: 25px;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #0c2529aa;
+}
+dialog p {
+  margin: 16px 0;
+}
+footer {
+  margin-top: 25px;
+  color: #486364;
+  font: 12px monospace;
+}
+a {
+  color: inherit;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  aside .row,
+  #note {
+    grid-column: 1/-1;
+  }
+  .screen {
+    max-height: 420px;
+  }
+  canvas {
+    max-height: 420px;
+    object-fit: contain;
+  }
+}
+@media (max-width: 600px) {
+  main {
+    padding: 14px 12px 28px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .stats {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 16px;
+  }
+  .stats span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  small {
+    font-size: 10px;
+  }
+  .brand {
+    font-size: 25px;
+  }
+  .logo {
+    width: 32px;
+    height: 32px;
+  }
+  .bar,
+  .bottom,
+  aside {
+    padding: 12px;
+  }
+  .bar,
+  .tag,
+  #traffic {
+    font-size: 11px;
+  }
+  .grid {
+    gap: 15px;
+  }
+  aside {
+    gap: 9px;
+  }
+  .buy {
+    padding: 8px;
+    gap: 3px;
+    align-items: flex-start;
+    position: relative;
+    display: block;
+  }
+  .icon {
+    display: none;
+  }
+  .buy strong {
+    position: absolute;
+    right: 5px;
+    top: 6px;
+    font-size: 12px;
+    padding: 3px;
+  }
+  .buy span {
+    font-size: 13px;
+  }
+  .buy em {
+    font-size: 11px;
+  }
+  .go {
+    padding: 12px;
+    font-size: 14px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  p {
+    font-size: 14px;
+  }
+  .mono {
+    font-size: 12px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  button {
+    padding: 8px 11px;
+  }
+  .panel {
+    box-shadow: 3px 3px;
+  }
+}
+@media (max-width: 410px) {
+  .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .logo {
+    width: 26px;
+    height: 26px;
+  }
+  header button {
+    font-size: 11px;
+    padding: 7px;
+  }
+  header .row {
+    gap: 6px;
+  }
+  header {
+    gap: 8px;
+  }
+  .buy span {
+    font-size: 12px;
+  }
+  .buy strong {
+    font-size: 10px;
+  }
+  .stats {
+    font-size: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .buy {
+    padding-top: 28px;
+  }
+  .stats span {
+    display: grid;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+}
+
+#undo {
+  width: 100%;
+  font: bold 14px Arial;
+  padding: 12px;
+  background: #ffe1bc;
+  min-height: 43px;
+  grid-column: 1/-1;
+}
+#undo:disabled {
+  background: #eef2ed;
+  opacity: 1;
+  color: #506367;
+  border: 1px dashed #81958e;
+}
+#note {
+  background: #e1f5eb;
+  color: #134b40;
+  border-left: 4px solid #188165;
+  padding: 9px 11px;
+  font: bold 13px/1.4 Arial;
+  min-height: 55px;
+  grid-column: 1/-1;
+}
+#note.refund {
+  background: #ffebd0;
+  color: #94390f;
+  border-color: #ba480d;
+}
+#count {
+  letter-spacing: 0;
+}
+.buy.selected {
+  border-color: #007457;
+  background: #c8ffe3;
+  box-shadow: 0 2px #007457;
+  opacity: 1;
+}
+.buy.refund {
+  border-color: #ba480d;
+  background: #ffebd0;
+  box-shadow: 0 2px #ba480d;
+}
+.buy:disabled:not(.selected) {
+  opacity: 0.72;
+}
+.buy:focus-visible,
+button:focus-visible {
+  outline: 3px solid #285bad;
+  outline-offset: 3px;
+}
+.icon {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+aside {
+  gap: 10px;
+  padding: 16px;
+}
+.buy {
+  padding: 8px;
+  gap: 9px;
+}
+.screen {
+  background-image:
+    linear-gradient(30deg, #83b4aa36 1px, transparent 1px),
+    linear-gradient(150deg, #83b4aa36 1px, transparent 1px),
+    radial-gradient(#94bcae 1px, transparent 1px);
+  background-size: 28px 16px;
+}
+@media (max-width: 900px) {
+  aside {
+    padding: 12px;
+    gap: 9px;
+  }
+  .screen {
+    max-height: none;
+  }
+  .screen canvas {
+    max-height: none;
+  }
+  .buy {
+    display: flex;
+    align-items: center;
+  }
+  .buy strong {
+    position: static;
+  }
+  #note {
+    min-height: 38px;
+  }
+}
+@media (max-width: 600px) {
+  .buy {
+    display: block;
+    padding: 7px;
+  }
+  .icon {
+    width: 33px;
+    height: 33px;
+    margin-bottom: 2px;
+  }
+  .buy strong {
+    position: absolute;
+    right: 8px;
+    top: 10px;
+    font-size: 13px;
+  }
+  .buy em {
+    font-size: 12px;
+  }
+  .buy span {
+    font-size: 14px;
+  }
+  #undo {
+    padding: 9px;
+  }
+  #note {
+    font-size: 12px;
+    padding: 7px;
+    min-height: 48px;
+  }
+  .bottom {
+    padding: 10px 12px;
+  }
+  p {
+    margin-bottom: 9px;
+  }
+  aside {
+    gap: 7px;
+  }
+  .bar {
+    padding: 10px;
+  }
+}
+
+header a {
+  font: bold 14px Arial;
+  color: #007357;
+}

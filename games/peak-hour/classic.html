@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Peak Hour · Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+  <main>
+    <header>
+      <div class="brand">
+        <div class="logo">
+          <svg width="24" height="25" viewBox="0 0 24 24">
+            <path fill="#172f33" d="M11 0h10l-7 9h7L6 24l4-11H3Z" />
+          </svg>
+        </div>
+        PEAK HOUR
+      </div>
+      <div class="stats">
+        <span><small>Wave</small><b id="wave"></b></span
+        ><span><small>Credits</small><b id="credit"></b></span
+        ><span><small>Health</small><b id="hp"></b></span>
+      </div>
+      <div class="row">
+        <a href="./index.html">On Call</a><button id="challenge">Remix</button
+        ><button id="help">How to play</button>
+      </div>
+    </header>
+    <div class="grid">
+      <div class="panel board">
+        <div class="row bar">
+          <div class="tag" id="phase"></div>
+          <b class="mono" id="traffic"></b>
+        </div>
+        <div class="screen">
+          <canvas
+            width="1440"
+            height="800"
+            aria-label="Animated request flow from clients to application servers and storage"
+          ></canvas>
+        </div>
+        <div class="bottom">
+          <progress value="0" max="10"></progress>
+          <h2 id="headline"></h2>
+          <p id="brief"></p>
+          <div class="actions">
+            <b class="mono" id="forecast"></b
+            ><button class="go" id="go"></button>
+          </div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="row">
+          <h2>Build your stack</h2>
+          <small id="count"></small>
+        </div>
+        <button id="undo"></button>
+        <div id="note" aria-live="polite"></div>
+      </aside>
+    </div>
+    <footer class="row">
+      <a href="../../index.html" id="home">← Arcade</a><span id="best"></span
+      ><button id="reset">Restart</button>
+    </footer>
+  </main>
+  <dialog>
+    <h2 id="title"></h2>
+    <div id="copy"></div>
+    <div class="actions">
+      <button id="close">Close</button
+      ><button class="go" id="again">Play again</button>
+    </div>
+  </dialog>
+  <script type="module" src="./classic.js"></script>
+</html>

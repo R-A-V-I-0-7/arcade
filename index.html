@@ -1,31 +1,198 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arcade · Ravi</title>
-<style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:1080px;padding:0 6vw 60px;background:#050b15;color:#f0fbff;font:16px system-ui}
-header{display:flex;align-items:center;gap:13px;padding:32px 0;border-bottom:1px solid #213242;font-size:19px;font-weight:750;letter-spacing:4px}
-svg{width:35px;color:#8cf6ff}
-h1{margin:9vh 0 4vh;font-size:clamp(36px,6vw,68px);letter-spacing:-.05em}
-article{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid #244656;padding:clamp(24px,5vw,62px);background:radial-gradient(ellipse at 77% 55%,#075b73,#041729 50%,#03111c)}
-article:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 77% 50%,white 0 10px,#93faff 11px,transparent 15px),radial-gradient(circle at 77% 50%,#34efff,transparent 15%),repeating-radial-gradient(circle at 77% 50%,transparent 0 34px,#6edfff59 35px,transparent 36px);mask-image:linear-gradient(90deg,transparent 25%,black 72%)}
-small{color:#8cf6ff;letter-spacing:3px;font:12px monospace;letter-spacing:2px}
-h2{font:normal clamp(44px,7vw,76px) Arial;letter-spacing:.23em;margin:24px 0 0}
-p{max-width:340px;color:#c1deee;line-height:1.6;margin:12px 0 32px}
-a{display:inline-block;padding:14px 30px;border-radius:32px;background:#9af4ff;color:#042233;text-decoration:none;font-weight:700}
-a:hover,a:focus-visible{background:white;box-shadow:0 0 24px #70ffff55}
-@media(max-width:660px){article{padding-top:185px}article:before{inset:0 0 auto;height:200px;mask-image:linear-gradient(black 50%,transparent);background-position:center;background-size:220% 90%;background-position:72.5% 0;background-repeat:no-repeat}h1{margin-top:5vh}}
-</style>
-<header><svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3H26Q31 3 34 19Q35 27 24 18H12Q1 27 2 19Q5 3 10 3Z"/><path d="M8 11h8m-4-4v8m10-3h2m2-3h2"/></svg>ARCADE</header>
-<main>
-<h1>Choose a game</h1>
-<article>
-<small>SURVIVAL / MAZE</small>
-<h2>ECHO</h2>
-<p>Send a sonar pulse to see the maze. Every pulse tells the Listener where you were. Can you reach the portal?</p>
-<a href="./games/echo/index.html">Play ECHO &nbsp; →</a>
-</article>
-</main>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arcade · Ravi</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1080px;
+      padding: 0 6vw 60px;
+      background: #050b15;
+      color: #f0fbff;
+      font: 16px system-ui;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 32px 0;
+      border-bottom: 1px solid #213242;
+      font-size: 19px;
+      font-weight: 750;
+      letter-spacing: 4px;
+    }
+    svg {
+      width: 35px;
+      color: #8cf6ff;
+    }
+    h1 {
+      margin: 9vh 0 4vh;
+      font-size: clamp(36px, 6vw, 68px);
+      letter-spacing: -0.05em;
+    }
+    article {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 1px solid #244656;
+      padding: clamp(24px, 5vw, 62px);
+      background: radial-gradient(
+        ellipse at 77% 55%,
+        #075b73,
+        #041729 50%,
+        #03111c
+      );
+    }
+    article:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(
+          circle at 77% 50%,
+          white 0 10px,
+          #93faff 11px,
+          transparent 15px
+        ),
+        radial-gradient(circle at 77% 50%, #34efff, transparent 15%),
+        repeating-radial-gradient(
+          circle at 77% 50%,
+          transparent 0 34px,
+          #6edfff59 35px,
+          transparent 36px
+        );
+      mask-image: linear-gradient(90deg, transparent 25%, black 72%);
+    }
+    small {
+      color: #8cf6ff;
+      letter-spacing: 3px;
+      font: 12px monospace;
+      letter-spacing: 2px;
+    }
+    h2 {
+      font: normal clamp(44px, 7vw, 76px) Arial;
+      letter-spacing: 0.23em;
+      margin: 24px 0 0;
+    }
+    p {
+      max-width: 340px;
+      color: #c1deee;
+      line-height: 1.6;
+      margin: 12px 0 32px;
+    }
+    a {
+      display: inline-block;
+      padding: 14px 30px;
+      border-radius: 32px;
+      background: #9af4ff;
+      color: #042233;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    a:hover,
+    a:focus-visible {
+      background: white;
+      box-shadow: 0 0 24px #70ffff55;
+    }
+    @media (max-width: 660px) {
+      article {
+        padding-top: 185px;
+      }
+      article:before {
+        inset: 0 0 auto;
+        height: 200px;
+        mask-image: linear-gradient(black 50%, transparent);
+        background-position: center;
+        background-size: 220% 90%;
+        background-position: 72.5% 0;
+        background-repeat: no-repeat;
+      }
+      h1 {
+        margin-top: 5vh;
+      }
+    }
+    .peak {
+      margin-bottom: 24px;
+      background: linear-gradient(120deg, #102e32, #185553);
+    }
+    .peak:before {
+      background: radial-gradient(#90ebc955 1px, transparent 2px) 0 0/18px 18px;
+    }
+    .peak h2 {
+      letter-spacing: -0.05em;
+      font-weight: 900;
+      font-style: italic;
+      font-size: clamp(34px, 6vw, 68px);
+    }
+    .peak a {
+      background: #ffd365;
+    }
+    .peak small {
+      color: #ffd365;
+    }
+    .peak svg {
+      position: absolute;
+      width: 30%;
+      right: 8%;
+      top: 20%;
+    }
+    @media (max-width: 660px) {
+      .peak svg {
+        width: 190px;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+    }
+  </style>
+  <header>
+    <svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M10 3H26Q31 3 34 19Q35 27 24 18H12Q1 27 2 19Q5 3 10 3Z" />
+      <path d="M8 11h8m-4-4v8m10-3h2m2-3h2" /></svg
+    >ARCADE
+  </header>
+  <main>
+    <h1>Choose a game</h1>
+    <article class="peak">
+      <svg
+        viewBox="0 0 220 165"
+        fill="#75ebbf"
+        stroke="#071922"
+        stroke-width="4"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M14 30h145v38H14zM14 72h145v38H14zM14 114h145v38H14z" />
+        <path
+          stroke="#164249"
+          stroke-width="9"
+          stroke-dasharray="8 6"
+          d="M28 49h70M28 91h70M28 133h70"
+        />
+        <path fill="#ffd365" d="M162 6h48l-38 56h36l-75 87 18-61h-32z" />
+      </svg>
+      <small>STRATEGY / SYSTEM DESIGN</small>
+      <h2>PEAK HOUR</h2>
+      <p>
+        Take the on-call shift. Diagnose live incidents, roll out fixes and keep
+        your app online for 150 seconds.
+      </p>
+      <a href="./games/peak-hour/index.html">Play Peak Hour &nbsp; →</a>
+    </article>
+    <article>
+      <small>SURVIVAL / MAZE</small>
+      <h2>ECHO</h2>
+      <p>
+        Send a sonar pulse to see the maze. Every pulse tells the Listener where
+        you were. Can you reach the portal?
+      </p>
+      <a href="./games/echo/index.html">Play ECHO &nbsp; →</a>
+    </article>
+  </main>
 </html>

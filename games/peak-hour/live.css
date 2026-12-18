@@ -1,0 +1,200 @@
+header {
+  margin-bottom: 16px;
+}
+.logo {
+  font-size: 33px;
+}
+.strip {
+  background: var(--ink);
+  color: white;
+  padding: 15px 22px;
+  border-radius: 14px;
+  margin-bottom: 17px;
+}
+.strip div {
+  display: grid;
+  gap: 4px;
+}
+.strip small {
+  color: #bbdfd5;
+}
+.strip b {
+  font: bold 23px monospace;
+}
+#money {
+  color: var(--yellow);
+}
+#health {
+  color: var(--mint);
+}
+.bar button,
+#audio {
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.bar {
+  padding: 12px 15px;
+}
+#alert {
+  background: #dcf4e9;
+  border-left: 4px solid #14725e;
+  padding: 12px;
+  line-height: 1.35;
+  font-size: 14px;
+  min-height: 78px;
+}
+#alert.hot {
+  background: #ffdfcc;
+  border-color: #ca432a;
+}
+#fixes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#fixes button {
+  font: bold 13px Arial;
+  padding: 9px 3px;
+  min-height: 39px;
+}
+#fixes .working {
+  background: #ffd365;
+  opacity: 1;
+}
+#build {
+  display: grid;
+  gap: 8px;
+}
+.buy {
+  min-height: 52px;
+}
+#undo {
+  margin-top: auto;
+}
+.bottom svg {
+  display: block;
+  width: 100%;
+  margin: 9px 0;
+  background: repeating-linear-gradient(#d9ede7 0 1px, transparent 1px 20px);
+  fill: none;
+  stroke: #087761;
+  stroke-width: 3;
+}
+#drops {
+  stroke: #e44c34;
+}
+.bottom small span {
+  color: #bf361f;
+}
+#log {
+  font: 13px/1.6 monospace;
+  min-height: 43px;
+}
+#busy {
+  letter-spacing: 0;
+}
+@media (max-width: 900px) {
+  aside.panel {
+    display: flex;
+    gap: 10px;
+  }
+  .bottom {
+    padding: 12px;
+  }
+  .bottom svg {
+    height: 52px;
+  }
+  .screen canvas {
+    max-height: 380px;
+  }
+  #build {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .buy {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+    padding: 7px;
+  }
+  .buy span {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .buy strong {
+    position: static;
+  }
+  .icon {
+    width: 31px;
+    height: 31px;
+  }
+}
+@media (max-width: 600px) {
+  header .row {
+    gap: 9px;
+  }
+  header a {
+    font-size: 12px;
+  }
+  .strip {
+    padding: 10px;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .strip b {
+    font-size: 15px;
+  }
+  .strip small {
+    font-size: 9px;
+    letter-spacing: 0.25px;
+  }
+  .bar {
+    padding: 8px;
+  }
+  .bottom {
+    display: none;
+  }
+  .grid {
+    gap: 12px;
+  }
+  #alert {
+    padding: 8px;
+    min-height: 58px;
+  }
+  #fixes {
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 2px;
+  }
+  #fixes button {
+    font-size: 12px;
+  }
+  .buy span {
+    font-size: 12px;
+  }
+  .buy em {
+    font-size: 11px;
+  }
+  #traffic {
+    font-size: 10px;
+  }
+  .bar button {
+    padding: 9px 6px;
+  }
+  #busy {
+    font-size: 10px;
+  }
+}
+@media (max-width: 390px) {
+  #fixes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .strip b {
+    font-size: 13px;
+  }
+}
+.result {
+  font-weight: bold;
+  border-top: 1px solid #172f3344;
+  margin-top: 5px;
+  padding-top: 4px;
+}

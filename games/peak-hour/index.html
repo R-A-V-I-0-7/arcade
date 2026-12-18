@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Peak Hour · On Call</title>
+  <link rel="stylesheet" href="style.css" /><link
+    rel="stylesheet"
+    href="live.css"
+  />
+  <main>
+    <header>
+      <div class="brand">
+        <div class="logo">ϟ</div>
+        PEAK HOUR
+      </div>
+      <div class="row">
+        <a href="../../index.html">Arcade</a
+        ><a href="classic.html">Classic / Remix</a
+        ><button id="help">Guide</button>
+      </div>
+    </header>
+    <div class="row strip">
+      <div><small>Shift</small><b id="time">02:30</b></div>
+      <div><small>Health</small><b id="health">100%</b></div>
+      <div><small>Budget</small><b id="money">$16</b></div>
+      <div><small>Latency</small><b id="latency">—</b></div>
+      <div><small>Lost</small><b id="failed">0</b></div>
+    </div>
+    <div class="grid">
+      <section class="panel board">
+        <div class="row bar">
+          <span class="tag">On call</span><span class="mono" id="traffic"></span
+          ><button id="start" class="go">Start shift ▶</button>
+        </div>
+        <div class="screen">
+          <canvas
+            id="map"
+            width="1440"
+            height="800"
+            aria-label="Live network topology"
+          ></canvas>
+        </div>
+        <div class="bottom">
+          <div class="row">
+            <b>Last 30 seconds</b><small>Traffic / <span>Failures</span></small>
+          </div>
+          <svg
+            viewBox="0 0 600 72"
+            role="img"
+            aria-label="Request and failure history"
+          >
+            <polyline id="requests" />
+            <polyline id="drops" />
+          </svg>
+          <div id="log"></div>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="row">
+          <h2>Incident desk</h2>
+          <button id="audio">Sound off</button>
+        </div>
+        <div id="alert" role="status"></div>
+        <div class="row">
+          <b>Runbook</b><small id="busy">3s per action</small>
+        </div>
+        <div id="fixes"></div>
+        <div class="row"><b>Scale capacity</b><small>+$5 every 30s</small></div>
+        <div id="build"></div>
+        <button id="undo" disabled>No rollout pending</button>
+      </aside>
+    </div>
+    <footer class="row">
+      <span id="record"></span><button id="restart">Restart</button>
+    </footer>
+  </main>
+  <dialog>
+    <h2 id="title"></h2>
+    <div id="copy"></div>
+    <div class="actions">
+      <button id="close">Close</button
+      ><button class="go" id="reset">New shift</button>
+    </div>
+  </dialog>
+  <script type="module" src="live.js"></script>
+</html>
