@@ -47,3 +47,16 @@
     font-size: 13px;
   }
 }
+#loading {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 700 15px system-ui;
+  color: var(--accent, var(--mint));
+}
+body:has(#loading) #sound {
+  visibility: hidden;
+}

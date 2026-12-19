@@ -7,8 +7,14 @@
   <title>Afterglow · Arcade</title
   ><link rel="stylesheet" href="style.css?infinite=1" />
   <link rel="stylesheet" href="../shared/exit.css" />
-  <link rel="stylesheet" href="../shared/endurance.css" />
+  <link rel="stylesheet" href="../shared/endurance.css?ready=1" />
+  <link rel="modulepreload" href="three.js" />
+  <link rel="modulepreload" href="world.js?infinite=1" />
+  <link rel="modulepreload" href="physics.js?infinite=1" />
+  <link rel="modulepreload" href="../shared/endurance.js" />
+  <link rel="modulepreload" href="../shared/tilt.js" />
   <body>
+    <div id="loading" role="status">Loading Afterglow…</div>
     <canvas></canvas>
     <header>
       <a
@@ -26,7 +32,7 @@
         ><button id="pause" hidden>Pause</button>
       </div>
     </header>
-    <main id="garage">
+    <main id="garage" hidden>
       <small>01 / NIGHT RACING</small>
       <h1>AFTER<span>GLOW</span></h1>
       <p>Beat the clock. Outrun the gold car for first place.</p>
@@ -81,6 +87,6 @@
         >Close game</a
       >
     </dialog>
-    <script type="module" src="main.js?infinite=1"></script>
+    <script type="module" src="main.js?infinite=2"></script>
   </body>
 </html>

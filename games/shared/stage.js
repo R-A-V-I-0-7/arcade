@@ -209,6 +209,7 @@ document.onvisibilitychange = () => {
 };
 window.onresize = resize;
 resize();
+$("#loading")?.remove();
 intro();
 function frame(t) {
   let dt = Math.min(0.1, (t - previous) / 1000);

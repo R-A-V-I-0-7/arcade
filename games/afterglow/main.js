@@ -43,6 +43,8 @@ let s = newRace(),
   enabled = false,
   osc,
   gain;
+$("#loading").remove();
+$("#garage").hidden = false;
 try {
   draw = world($("canvas"));
 } catch (error) {
