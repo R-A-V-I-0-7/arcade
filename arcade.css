@@ -123,29 +123,29 @@ p {
     transition: none;
   }
 }
-:is(#afterglow, #bankshot) {
+:is(#afterglow, #bankshot, #under) {
   --tone: #78ffea;
   grid-column: 1/-1;
   display: grid;
   grid-template-columns: 55% 1fr;
   background: linear-gradient(120deg, #101b2b, #1d1740);
 }
-:is(#afterglow, #bankshot) img {
+:is(#afterglow, #bankshot, #under) img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-:is(#afterglow, #bankshot) section {
+:is(#afterglow, #bankshot, #under) section {
   align-self: center;
 }
-:is(#afterglow, #bankshot) h2 {
+:is(#afterglow, #bankshot, #under) h2 {
   font-size: clamp(36px, 4vw, 63px);
   font-weight: 1000;
   letter-spacing: -0.06em;
   font-style: italic;
 }
-:is(#afterglow, #bankshot) section:after {
+:is(#afterglow, #bankshot, #under) section:after {
   content: "Race now →";
   border-radius: 28px;
   font-size: 14px;
@@ -156,13 +156,13 @@ p {
   margin-top: 18px;
 }
 @media (max-width: 700px) {
-  :is(#afterglow, #bankshot) {
+  :is(#afterglow, #bankshot, #under) {
     display: block;
   }
-  :is(#afterglow, #bankshot) img {
+  :is(#afterglow, #bankshot, #under) img {
     height: auto;
   }
-  :is(#afterglow, #bankshot) section:after {
+  :is(#afterglow, #bankshot, #under) section:after {
     width: 115px;
     height: 36px;
     margin-top: 12px;
@@ -194,7 +194,7 @@ p {
   --tone: #91fff0;
   background: linear-gradient(115deg, #10314a, #121932);
 }
-:is(#skyrend, #purradox) small {
+:is(#skyrend, #purradox, #under) small {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -207,4 +207,24 @@ small b {
   background: var(--tone);
   color: #101b2b;
   border-radius: 6px;
+}
+
+#under {
+  --tone: #ffdc50;
+  background: linear-gradient(128deg, #0e4f66, #072844);
+}
+#under section:after {
+  content: "Play now →";
+}
+#under h2 {
+  font-size: clamp(35px, 3.9vw, 56px);
+}
+#under canvas {
+  object-fit: cover;
+  height: 100%;
+}
+@media (max-width: 700px) {
+  #under canvas {
+    height: auto;
+  }
 }

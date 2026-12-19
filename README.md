@@ -6,6 +6,8 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 ## Games
 
+- [Going Under](games/going-under/) — A real-time island brawl for 2–8 players. Play with friends by code or warm up against bots.
+
 - [Skyrend](games/skyrend/) — Fly a dragon, reflect fireballs and build a collection of relics over a three-titan trial.
 - [Purradox](games/purradox/) — Record your past selves to pull off eight clockwork museum heists and a new maze each day.
 
@@ -16,6 +18,16 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
 - [ECHO](games/echo/index.html) — Navigate a fading maze with sonar. Move with arrows, WASD or touch. Press Space or tap the sonar control. Browser Back returns to the arcade.
+
+## Going Under
+
+Choose Create room, pick a crab and share the link or six-character room code with friends. Anyone with the code can join between rounds. Keep the host tab open. The host can start with two players, add bots, pause for everyone and call a rematch. Leaving as host closes the room. Practice starts a local game against three bots without contacting the room service.
+
+Drag anywhere, use tilt or use WASD or arrow keys. Slap (Space) pushes nearby crabs. Jump (Shift or J) dodges waves, quakes and slaps and can save a fall. Cracked tiles disappear in three seconds. Blue shields absorb a hit. Orange bolts boost your next slap. The last crab with lives wins. After three minutes, remaining lives, knockouts and hits determine the winner, with a draw for exact ties.
+
+The host runs island.js at 60 Hz. match.js accepts input and sends state snapshots and events to guests, who interpolate movement between updates. The host is trusted. The room code grants entry, so use it with friends. There are no accounts or persistent match records. The browser remembers your nickname and crab selection.
+
+The [PeerJS](https://peerjs.com/) 1.5.5 browser client is vendored in games/shared alongside PEERJS-LICENSE.txt. Online rooms use PeerJS Cloud for signaling and WebRTC data channels for play. This can expose network addresses to peers. Firewalls, network restrictions or service outages may prevent joining. Two tabs in the same browser profile can exchange match data over BroadcastChannel. Audio is synthesized locally. No microphone or camera is used.
 
 ## Skyrend
 
@@ -70,6 +82,7 @@ The deterministic physics and traffic model in physics.js is separate from the T
 
 Open the hosted arcade over HTTPS on a phone. Tap Tilt once and keep your phone steady until the check mark appears. Tap the checked button to recenter or turn tilt off. Rotate the screen and hold still to recalibrate. The preference is shared across the arcade on this browser. Browsers that require explicit permission may need a tap in each game.
 
+- Going Under uses both axes. Use the on-screen buttons for Slap and Jump.
 - Skyrend and Purradox use both axes. In Purradox, return to center to stop walking. In Skyrend, tap Pulse to reflect incoming shots.
 - Bankshot uses left/right tilt to aim.
 - Afterglow, Powder and Selene use left/right tilt. Keep using the buttons for drift, boost and thrust.

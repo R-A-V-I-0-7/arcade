@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1284cc" />
+    <title>Going Under · Arcade</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas
+      id="world"
+      aria-label="A tropical island. Move with WASD, arrow keys, touch or tilt. Slap with Space and jump with Shift."
+    ></canvas>
+    <nav>
+      <a aria-label="Arcade" href="../../"
+        ><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg
+      ></a>
+      <button id="sound" aria-label="Sound"></button>
+      <button id="menu" aria-label="Match menu" hidden>
+        <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" /></svg>
+      </button>
+    </nav>
+    <main id="home">
+      <div class="brand">
+        <h1><span>GOING</span><span>UNDER</span></h1>
+      </div>
+      <div class="choices">
+        <p>2–8 PLAYERS &nbsp;•&nbsp; LAST CRAB STANDING</p>
+        <button class="primary" id="create">
+          <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>Create
+          room
+        </button>
+        <button class="secondary" id="join">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12h12m-6-6 6 6-6 6M14 3h6v18h-6" /></svg
+          >Join room
+        </button>
+        <div class="extras">
+          <button id="practice">Practice</button
+          ><button id="rules">How to play</button>
+        </div>
+      </div>
+    </main>
+    <section id="hud" hidden>
+      <div class="clock"><b id="clock"></b><span id="left"></span></div>
+      <div class="status">
+        <strong id="lives"></strong><span id="power"></span>
+      </div>
+      <div id="warn" role="status"></div>
+      <div id="call" role="status"></div>
+      <div id="stick"><i></i></div>
+      <button id="hop">
+        <svg viewBox="0 0 32 32">
+          <path d="m6 15 10-10 10 10M16 6v17M6 27h20" /></svg
+        ><span>Jump</span><kbd>Shift</kbd>
+      </button>
+      <button id="slap">
+        <svg viewBox="0 0 32 32">
+          <path d="M9 24Q-2 14 11 3l4 11L22 3q12 11-1 21ZM10 28h10" /></svg
+        ><span>Slap</span><kbd>Space</kbd>
+      </button>
+    </section>
+    <dialog id="modal" aria-labelledby="heading"></dialog>
+    <div id="notice" hidden role="status"></div>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
