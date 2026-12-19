@@ -19,6 +19,8 @@ const $ = (id) => document.getElementById(id),
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let s,
   running,
+  started,
+  remaining,
   deadline,
   change,
   clock = 0,
@@ -51,6 +53,8 @@ $("audio").onclick = () => {
 };
 function start() {
   s = shift();
+  started = false;
+  remaining = 1000;
   running = false;
   change = null;
   lastAlert = "";
@@ -61,23 +65,46 @@ function start() {
 }
 function toggle() {
   if (s.done) return report();
+  started = true;
+  if (running) remaining = Math.max(0, deadline - performance.now());
+  else deadline = performance.now() + remaining;
   running = !running;
-  deadline = performance.now() + 1000;
   render();
 }
-$("start").onclick = toggle;
+function pause() {
+  if (!running || dialog.open) return;
+  modal(
+    "Shift paused",
+    "<p>The clock, incidents and rollouts are frozen. You can also review the board before resuming.</p>",
+  );
+  $("rules").hidden = false;
+}
+$("start").onclick = () => (running ? pause() : toggle());
+$("rules").onclick = () => $("help").click();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && running) toggle();
 });
 document.onkeydown = (e) => {
-  if (e.code === "Escape" && !dialog.open && running) toggle();
+  if (e.code === "Escape" && !e.repeat && !dialog.open && running) {
+    e.preventDefault();
+    pause();
+  }
 };
 function modal(title, body, restart = false) {
   if (running) toggle();
   $("title").textContent = title;
   $("copy").innerHTML = body;
   $("reset").hidden = !restart;
-  dialog.showModal();
+  const canResume = started && !s.done && !restart;
+  $("rules").hidden = true;
+  $("review").hidden = !canResume;
+  $("close").textContent = canResume ? "Resume" : "Close";
+  $("close").onclick = () => {
+    dialog.close();
+    if (canResume) toggle();
+  };
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 $("help").onclick = () =>
   modal(
@@ -94,7 +121,7 @@ $("restart").onclick = () =>
     "<p>You’ll lose this shift’s progress and get a new incident sequence.</p>",
     true,
   );
-$("close").onclick = () => dialog.close();
+$("review").onclick = () => dialog.close();
 $("reset").onclick = () => {
   dialog.close();
   start();
@@ -187,7 +214,7 @@ $("undo").onclick = () => {
 function render() {
   const alerts = active(s),
     row = s.row,
-    paused = !running && s.time > 0;
+    paused = !running && started;
   $("time").textContent = stamp(duration - s.time);
   $("health").textContent = Math.ceil(100 - s.damage) + "%";
   $("money").textContent = "$" + s.credit;
@@ -197,7 +224,7 @@ function render() {
   $("start").textContent = s.done
     ? "Report"
     : running
-      ? "Ⅱ Pause"
+      ? "Pause"
       : paused
         ? "Resume"
         : "Start shift ▶";

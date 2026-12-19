@@ -1,4 +1,12 @@
-import { $, read, save, soundscape, screenCanvas } from "../shared/arc.js";
+import { guideMarkup } from "../shared/guides.js";
+import { addExit } from "../shared/exit.js";
+import {
+  $,
+  read,
+  save,
+  soundscape,
+  screenCanvas,
+} from "../shared/arc.js?menu=1";
 import { connect, token, send, validCode } from "../shared/rooms.js";
 import { member, clean, Match, Replica } from "./match.js";
 import { SLAP, HOP, END, actions } from "./island.js";
@@ -74,6 +82,7 @@ function panel(title, body, options = [], cancel, eyebrow = "Going Under") {
     b.onclick = action;
     modal.append(b);
   }
+  addExit(modal);
   modal.oncancel = (e) => {
     e.preventDefault();
     cancel?.();
@@ -119,11 +128,7 @@ function failed(message) {
 function rules(back) {
   panel(
     "Stay on the island",
-    `<div class="instructions">
- <p><b>Move</b> with a drag, tilt, WASD or arrows. Solid ground is safe. Cracked tiles sink in three seconds.</p>
- <p><b>Slap</b> (Space) knocks nearby rivals away in every direction. <b>Jump</b> (Shift) dodges slaps, quakes and waves. Aim for shore if you go over the edge!</p>
- <p>A <b>blue shield</b> blocks one hit. An <b>orange bolt</b> powers up your next slap. Avoid the volcano’s red circles.</p>
- <p>Three lives each. Last crab wins. At three minutes, lives, knockouts and hits break ties, in that order.</p></div>`,
+    '<div class="instructions">' + guideMarkup("under") + "</div>",
     [["Got it", back, "primary"]],
     back,
     "Field guide",

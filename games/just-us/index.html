@@ -11,6 +11,7 @@
     <meta name="theme-color" content="#111634" />
     <title>Just Us · Arcade</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="../shared/exit.css" />
   </head>
   <body>
     <canvas
@@ -18,8 +19,11 @@
       aria-label="A moonlit valley with two little travelers connected by a glowing thread."
     ></canvas>
     <nav>
-      <a aria-label="All games" href="../../"
-        ><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
       ></a>
       <button id="sound" aria-label="Sound"></button>
       <button id="lock" aria-label="Lock Just Us" hidden>
@@ -52,6 +56,6 @@
       <div id="msg" role="status"></div>
     </main>
     <dialog id="modal" aria-labelledby="modalTitle"></dialog>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?menu=1"></script>
   </body>
 </html>

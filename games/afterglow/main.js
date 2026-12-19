@@ -1,3 +1,4 @@
+import { guideMarkup } from "../shared/guides.js";
 import { tilt, steering } from "../shared/tilt.js";
 const motion = tilt("afterglow");
 import { race, routes, step, distance } from "./physics.js";
@@ -154,14 +155,16 @@ function view(next) {
 }
 function modal(title, text, button, action) {
   $("h2").textContent = title;
-  $("dialog p").textContent = text;
+  $("dialog .message").textContent = text;
   $("#resume").textContent = button;
   $("#resume").onclick = () => {
     dialog.close();
     action();
   };
   $("#back").hidden = mode === "garage";
-  dialog.showModal();
+  $("#rules").hidden = mode !== "pause";
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function begin() {
   s = race(prefs.route);
@@ -192,13 +195,15 @@ $("#back").onclick = () => {
   view("garage");
 };
 $("#start").onclick = begin;
-$("#help").onclick = () =>
-  modal(
-    "How to race",
-    "Auto acceleration. Use ← / → or A / D to steer. Hold Space or Drift while steering to slide. Brake without steering to slow down. Slides and close passes charge nitro. Hold ↑, Shift or N₂O to boost. The gold car is your rival. Paint, stripes and wing are cosmetic.",
-    "Got it",
-    () => {},
-  );
+function guide() {
+  const paused = mode === "pause";
+  modal("How to play", "", paused ? "Resume" : "Got it", () => {
+    if (paused) view("race");
+  });
+  $("dialog .message").innerHTML = guideMarkup("afterglow");
+  $("#rules").hidden = true;
+}
+$("#help").onclick = $("#rules").onclick = guide;
 window.onkeydown = (e) => {
   if (e.code === "Escape" && mode === "race") {
     e.preventDefault();

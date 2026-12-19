@@ -31,15 +31,18 @@ for (const [id, paint] of [
   ["purradox", city],
   ["skyrend", menu],
 ]) {
-  const el = document.querySelector("#" + id + " canvas"),
-    c = el.getContext("2d");
-  c.lineJoin = c.lineCap = "round";
-  if (id === "purradox") {
-    c.translate(400, 240);
-    c.scale(1.68, 1.68);
-    c.translate(-400, -232);
+  for (const el of document.querySelectorAll(
+    `#${id} canvas, canvas[data-poster="${id}"]`,
+  )) {
+    const c = el.getContext("2d");
+    c.lineJoin = c.lineCap = "round";
+    if (id === "purradox") {
+      c.translate(400, 240);
+      c.scale(1.68, 1.68);
+      c.translate(-400, -232);
+    }
+    covers.set(el, (t) => paint(c, 800, 480, t, true));
+    observer.observe(el);
   }
-  covers.set(el, (t) => paint(c, 800, 480, t, true));
-  observer.observe(el);
 }
 still.addEventListener("change", refresh);

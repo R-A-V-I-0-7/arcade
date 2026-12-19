@@ -5,12 +5,18 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <title>Powder · Arcade</title
-  ><link rel="stylesheet" href="../shared/stage.css" />
+  ><link rel="stylesheet" href="../shared/stage.css?menu=1" />
+  <link rel="stylesheet" href="../shared/exit.css" />
   <body class="powder">
     <canvas></canvas>
     <main>
       <header>
-        <a href="../../index.html">‹ Arcade</a>
+        <a
+          href="../../"
+          class="arcade-close"
+          aria-label="Close game"
+          title="Close game and return to arcade"
+        ></a>
         <div id="hud"></div>
         <div class="row">
           <button id="sound">Sound off</button
@@ -22,6 +28,10 @@
         <h1></h1>
         <p></p>
         <button id="launch"></button>
+        <button id="rules" hidden>How to play</button
+        ><a href="../../" class="exit-link" title="Return to arcade"
+          >Close game</a
+        >
       </section>
       <div id="keys" hidden>
         <button id="left" aria-label="Left">←</button
@@ -29,6 +39,6 @@
         ><button id="right" aria-label="Right">→</button>
       </div>
     </main>
-    <script type="module" src="../shared/stage.js"></script>
+    <script type="module" src="../shared/stage.js?menu=1"></script>
   </body>
 </html>

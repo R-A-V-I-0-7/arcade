@@ -9,6 +9,7 @@
     <meta name="theme-color" content="#171731" />
     <title>Bankshot · Street Basketball</title>
     <link rel="stylesheet" href="style.css?v=hoops1" />
+    <link rel="stylesheet" href="../shared/exit.css" />
   </head>
   <body>
     <canvas
@@ -17,8 +18,11 @@
     ></canvas>
     <div id="hud">
       <nav>
-        <a href="../../" aria-label="Return to arcade"
-          ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+        <a
+          href="../../"
+          class="arcade-close"
+          aria-label="Close game"
+          title="Close game and return to arcade"
         ></a>
         <h1>BANK<span>SHOT</span></h1>
         <div class="buttons">
@@ -72,6 +76,6 @@
       <div id="copy"></div>
       <div id="actions"></div>
     </dialog>
-    <script type="module" src="main.js?v=hoops1"></script>
+    <script type="module" src="main.js?menu=1"></script>
   </body>
 </html>

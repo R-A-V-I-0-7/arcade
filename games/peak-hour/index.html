@@ -5,20 +5,26 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Peak Hour · On Call</title>
-  <link rel="stylesheet" href="style.css" /><link
+  <link rel="stylesheet" href="style.css?menu=1" /><link
     rel="stylesheet"
     href="live.css"
   />
+  <link rel="stylesheet" href="../shared/exit.css" />
   <main>
     <header>
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
+      ></a>
       <div class="brand">
         <div class="logo">ϟ</div>
         PEAK HOUR
       </div>
       <div class="row">
-        <a href="../../index.html">Arcade</a
-        ><a href="classic.html">Classic / Remix</a
-        ><button id="help">Guide</button>
+        <a href="classic.html">Classic / Remix</a
+        ><button id="help">How to play</button>
       </div>
     </header>
     <div class="row strip">
@@ -80,9 +86,12 @@
     <h2 id="title"></h2>
     <div id="copy"></div>
     <div class="actions">
-      <button id="close">Close</button
+      <button id="review" hidden>View board</button
+      ><button id="rules" hidden>How to play</button
+      ><button id="close">Close</button
       ><button class="go" id="reset">New shift</button>
     </div>
+    <a href="../../" class="exit-link" title="Return to arcade">Close game</a>
   </dialog>
-  <script type="module" src="live.js"></script>
+  <script type="module" src="live.js?menu=1"></script>
 </html>

@@ -5,11 +5,17 @@
     content="width=device-width, initial-scale=1,viewport-fit=cover"
   />
   <title>Afterglow · Arcade</title
-  ><link rel="stylesheet" href="style.css" />
+  ><link rel="stylesheet" href="style.css?menu=1" />
+  <link rel="stylesheet" href="../shared/exit.css" />
   <body>
     <canvas></canvas>
     <header>
-      <a href="../../index.html">‹ Arcade</a>
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
+      ></a>
       <div id="tracker" hidden>
         <div id="track"></div>
         <progress max="1" value="0"></progress>
@@ -35,7 +41,7 @@
       </div>
       <div class="row">
         <button class="primary" id="start">Race now →</button
-        ><button id="help">Controls</button>
+        ><button id="help">How to play</button>
       </div>
     </main>
     <div id="hud" hidden>
@@ -56,12 +62,16 @@
     <dialog>
       <small>AFTERGLOW</small>
       <h2></h2>
-      <p></p>
+      <div class="message"></div>
       <div class="row">
         <button id="resume" class="primary"></button
         ><button id="back">Garage</button>
       </div>
+      <button id="rules" hidden>How to play</button
+      ><a href="../../" class="exit-link" title="Return to arcade"
+        >Close game</a
+      >
     </dialog>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?menu=1"></script>
   </body>
 </html>

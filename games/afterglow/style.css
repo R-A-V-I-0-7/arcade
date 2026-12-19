@@ -354,3 +354,30 @@ canvas {
     gap: 6px;
   }
 }
+dialog h2 {
+  margin: 0 0 12px;
+}
+dialog .message {
+  margin: 16px 0 22px;
+  color: #e2e6f9;
+  line-height: 1.5;
+}
+dialog .row {
+  flex-wrap: wrap;
+}
+dialog .row button {
+  flex: 1;
+  white-space: nowrap;
+}
+dialog #rules {
+  margin-top: 12px;
+  width: 100%;
+}
+@media (max-width: 430px) {
+  dialog {
+    padding: 20px;
+  }
+  dialog .row button {
+    padding: 11px;
+  }
+}

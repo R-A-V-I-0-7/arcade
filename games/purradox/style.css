@@ -249,7 +249,7 @@ h1 span {
   }
 }
 @media (orientation: landscape) and (max-height: 580px) {
-  nav a {
-    transform: translateX(-2.5vw);
+  nav {
+    left: max(1.5vw, env(safe-area-inset-left));
   }
 }

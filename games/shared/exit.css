@@ -1,0 +1,93 @@
+/* Keep the close control in the game's existing navigation. */
+a.arcade-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  border: 1px solid #ffffff52;
+  background: #0b102b99;
+  color: white;
+  border-radius: 50%;
+  text-decoration: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+a.arcade-close::before,
+.exit-link::before {
+  content: "";
+  display: inline-block;
+  height: 17px;
+  width: 17px;
+  flex: none;
+  background:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 1px),
+      currentColor 0 calc(50% + 1px),
+      transparent 0
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - 1px),
+      currentColor 0 calc(50% + 1px),
+      transparent 0
+    );
+  clip-path: circle(49%);
+}
+a.arcade-close:hover,
+a.arcade-close:focus-visible {
+  color: #fff;
+  background: #302c4b;
+  border-color: white;
+}
+a.exit-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  height: auto;
+  min-height: 40px;
+  gap: 6px;
+  color: inherit;
+  font:
+    600 14px system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 0;
+  margin: 10px auto 0;
+  padding: 6px 12px;
+  background: none;
+  border-radius: 12px;
+  text-decoration: none;
+  opacity: 0.85;
+  touch-action: manipulation;
+}
+a.exit-link:hover,
+a.exit-link:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+.exit-link::before {
+  height: 14px;
+  width: 14px;
+}
+dialog,
+dialog * {
+  touch-action: pan-y pinch-zoom;
+}
+dialog {
+  overscroll-behavior: contain;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+@media (max-width: 570px), (max-height: 540px) {
+  a.arcade-close {
+    width: 36px;
+    height: 36px;
+  }
+}

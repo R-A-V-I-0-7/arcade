@@ -194,11 +194,10 @@ function render() {
   $("go").textContent = plan
     ? "Run wave  →"
     : run
-      ? "Running…"
+      ? "Pause"
       : mode === "end"
         ? "Results"
         : "Next wave →";
-  $("go").disabled = run;
   $("undo").disabled = !plan || !historyStack.length;
   document.querySelector("progress").value = plan ? 0 : tick + 1;
   $("count").title = "Upgrades bought this wave";
@@ -247,7 +246,10 @@ $("undo").onclick = () => {
   money += parts[i][1];
   mark(i, true);
 };
+let timeLeft = 520;
 function modal(title, html, again = false) {
+  if (mode === "run" && !dialog.open)
+    timeLeft = Math.max(0, next - performance.now());
   $("again").textContent = "Play again";
   $("again").onclick = () => {
     dialog.close();
@@ -256,8 +258,29 @@ function modal(title, html, again = false) {
   $("title").textContent = title;
   $("copy").innerHTML = html;
   $("again").hidden = !again;
-  dialog.showModal();
+  $("rules").hidden = true;
+  $("close").textContent = mode === "run" && !again ? "Resume" : "Close";
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
+function pause() {
+  if (mode !== "run" || dialog.open) return;
+  modal(
+    "Wave paused",
+    "<p>Traffic and health are frozen. Your upgrades stay committed.</p>",
+  );
+  $("rules").hidden = false;
+}
+$("rules").onclick = () => $("help").click();
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && !dialog.open && !e.repeat) {
+    e.preventDefault();
+    pause();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
 $("help").onclick = () =>
   modal(
     "Your first shift",
@@ -330,9 +353,11 @@ function summary() {
 let guardUntil = 0;
 $("go").onclick = (eventClick) => {
   if (mode === "end") return summary();
+  if (mode === "run") return pause();
   if (
-    mode === "run" ||
-    (mode === "plan" && performance.now() < guardUntil && eventClick?.isTrusted)
+    mode === "plan" &&
+    performance.now() < guardUntil &&
+    eventClick?.isTrusted
   )
     return;
   change = null;
@@ -377,7 +402,7 @@ function draw(t) {
   requestAnimationFrame(draw);
 }
 dialog.addEventListener("close", () => {
-  if (mode === "run") next = performance.now() + 520;
+  if (mode === "run") next = performance.now() + timeLeft;
 });
 init();
 requestAnimationFrame(draw);

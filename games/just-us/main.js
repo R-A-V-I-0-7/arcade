@@ -1,4 +1,5 @@
-import { $, screenCanvas, soundscape } from "../shared/arc.js";
+import { addExit } from "../shared/exit.js";
+import { $, screenCanvas, soundscape } from "../shared/arc.js?menu=1";
 import pack from "./pack.js";
 import { seal, unseal, openLevels } from "./vault.js";
 import { start, step, DT, hanging, THREAD, neutral } from "./journey.js";
@@ -78,6 +79,7 @@ function dialog(title, sub, body, items, cancel) {
     modal.append(p);
   } else if (body) modal.append(body);
   items.forEach((item) => modal.append(button(...item)));
+  addExit(modal);
   modal.oncancel = (e) => {
     e.preventDefault();
     cancel?.();
@@ -208,7 +210,7 @@ function menu() {
     button("Invite my partner", () => pair(null), "secondary"),
     button("Play both", () => begin("solo")),
     button("Chapters", chapters),
-    button("Controls", () => guide(() => modal.close())),
+    button("How to play", () => guide(() => modal.close())),
   );
 }
 function chapters() {
@@ -243,7 +245,7 @@ function guide(back) {
  <p>If the thread goes tight, wait for each other. When one hangs below a ledge, keep the other on solid ground and press Jump on the dangling player to climb.</p>`;
   dialog(
     "The golden thread",
-    "Controls",
+    "How to play",
     guide,
     [["Got it", back, "primary"]],
     back,
@@ -446,7 +448,7 @@ function pause() {
         ["Restart chapter", () => begin(mode)],
       ];
   actions.push(
-    ["Controls", () => guide(back)],
+    ["How to play", () => guide(back)],
     [
       guest() ? "Leave session" : connection ? "End session" : "Main menu",
       guest() ? lock : menu,

@@ -1,3 +1,4 @@
+import { addExit } from "../shared/exit.js";
 import { tilt } from "../shared/tilt.js";
 import {
   create,
@@ -106,6 +107,7 @@ function panel(caption, heading, copy, items, dismiss = true) {
     };
     $("actions").append(btn);
   }
+  addExit($("actions"));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -154,7 +156,7 @@ function guide() {
       "<p><b>Fake</b> with a tap or F. Bait the defender into a jump and shoot as they land. Choose <b>Rainbow</b> or R for a higher arc. Two regular baskets recharge it.</p>" +
       "<p>Beat each court’s target in six attempts. Buckets earn 2 points, or 3 from deep. Swishes, banks, rainbows, successful fakes and streaks of three or more add a point each.</p>" +
       "<p>The shot clock starts on your first move. On a phone, enable Tilt and lean left or right to aim into the wind.</p>",
-    [["Back to court"]],
+    [["Resume"], ["Back to pause", pause]],
   );
 }
 function reset() {

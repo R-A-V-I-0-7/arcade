@@ -5,9 +5,16 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Peak Hour · Arcade</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?menu=1" />
+  <link rel="stylesheet" href="../shared/exit.css" />
   <main>
     <header>
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
+      ></a>
       <div class="brand">
         <div class="logo">
           <svg width="24" height="25" viewBox="0 0 24 24">
@@ -59,17 +66,18 @@
       </aside>
     </div>
     <footer class="row">
-      <a href="../../index.html" id="home">← Arcade</a><span id="best"></span
-      ><button id="reset">Restart</button>
+      <span id="best"></span><button id="reset">Restart</button>
     </footer>
   </main>
   <dialog>
     <h2 id="title"></h2>
     <div id="copy"></div>
     <div class="actions">
-      <button id="close">Close</button
+      <button id="rules" hidden>How to play</button
+      ><button id="close">Close</button
       ><button class="go" id="again">Play again</button>
     </div>
+    <a href="../../" class="exit-link" title="Return to arcade">Close game</a>
   </dialog>
-  <script type="module" src="./classic.js"></script>
+  <script type="module" src="./classic.js?menu=1"></script>
 </html>

@@ -109,6 +109,9 @@ function panel(next, title = "", info = "", action = "") {
   const play = next === "play";
   $("#keys").hidden = $("#pause").hidden = !play;
   $("#panel").hidden = play;
+  $("#rules").hidden = next !== "paused";
+  $("#panel").querySelector(".exit-link").hidden = next === "intro";
+  $("#panel").scrollTop = 0;
   $("small").textContent =
     game.label + "  /  " + level + " of 3" + (best ? " · Best " + best : "");
   $("h1").textContent = title;
@@ -117,12 +120,19 @@ function panel(next, title = "", info = "", action = "") {
   $("#hud").textContent = "";
 }
 function pause() {
-  if (mode === "play") panel("paused", "Paused", game.info, "Resume");
+  if (mode === "play") panel("paused", "Paused", game.hud(state), "Resume");
 }
 $("#pause").onclick = pause;
+$("#rules").onclick = () => {
+  const extra =
+    name === "powder"
+      ? "You can also use A/D or tilt your phone. Aim near the center of each gate for a higher score."
+      : "Use W or Space for thrust. A/D or tilt also steer. Both thrust and steering use fuel.";
+  panel("guide", "How to play", game.info + " " + extra, "Resume");
+};
 $("#launch").onclick = () => {
   if (mode === "win") level = level === 3 ? 1 : level + 1;
-  if (mode !== "paused") state = game.start(level);
+  if (mode !== "paused" && mode !== "guide") state = game.start(level);
   panel("play");
   acc = 0;
   tone(480);
@@ -145,7 +155,8 @@ for (const btn of $("#keys").children) {
 window.onkeydown = (e) => {
   if (e.repeat && e.code === "Escape") return;
   if (e.code === "Escape") {
-    if (mode === "paused") $("#launch").click();
+    if (mode === "guide") panel("paused", "Paused", game.hud(state), "Resume");
+    else if (mode === "paused") $("#launch").click();
     else pause();
     return;
   }
@@ -170,7 +181,7 @@ panel("intro", game.title, game.info, game.action);
 function frame(t) {
   let dt = Math.min(0.1, (t - previous) / 1000);
   previous = t;
-  if (mode !== "paused") elapsed += dt;
+  if (mode !== "paused" && mode !== "guide") elapsed += dt;
   if (mode === "play") {
     const inputs = new Set(pressed.values()),
       steer = steering(inputs.has("left"), inputs.has("right"), motion.x);

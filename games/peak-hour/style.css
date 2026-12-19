@@ -557,3 +557,40 @@ header a {
   font: bold 14px Arial;
   color: #007357;
 }
+header {
+  flex-wrap: wrap;
+}
+header .brand {
+  margin-right: auto;
+}
+header a.arcade-close {
+  color: var(--ink);
+  background: #fffef8;
+  border: 2px solid;
+  box-shadow: 0 3px var(--ink);
+}
+dialog .actions {
+  gap: 10px;
+}
+dialog .actions button {
+  padding: 10px;
+}
+dialog #close {
+  margin-left: auto;
+}
+dialog #close:not(:has(~ .go:not([hidden]))) {
+  background: var(--yellow);
+}
+@media (max-width: 1080px) {
+  header .stats {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 560px) {
+  header .row {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

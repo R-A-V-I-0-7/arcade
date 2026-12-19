@@ -9,7 +9,8 @@
     <meta name="theme-color" content="#15112b" />
     <title>Purradox · Arcade</title>
     <link rel="stylesheet" href="../shared/arc.css" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?menu=1" />
+    <link rel="stylesheet" href="../shared/exit.css" />
   </head>
   <body>
     <canvas
@@ -17,8 +18,11 @@
       aria-label="A cat burglar in a clockwork museum. Tap a tile or use arrows to move."
     ></canvas>
     <nav>
-      <a href="../../" aria-label="All games"
-        ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
       ></a>
       <button id="sound" aria-label="Sound"></button>
       <button id="pause" aria-label="Pause" hidden>
@@ -74,6 +78,6 @@
       </div>
     </section>
     <dialog id="modal"></dialog>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?menu=1"></script>
   </body>
 </html>

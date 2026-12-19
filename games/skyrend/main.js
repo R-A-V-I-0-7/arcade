@@ -1,3 +1,4 @@
+import { guideMarkup } from "../shared/guides.js";
 import {
   $,
   read,
@@ -8,7 +9,7 @@ import {
   screenCanvas,
   soundscape,
   panel,
-} from "../shared/arc.js";
+} from "../shared/arc.js?menu=1";
 import {
   dt,
   voyage,
@@ -51,13 +52,18 @@ function home() {
 function guide() {
   panel(
     "Rider’s guide",
-    "How to fly",
-    "<b>Drag anywhere</b> to steer, use your arrow keys or enable Tilt. Only the white stone on your dragon can be hit. Wings are safe.<p><b>Fly under the titan.</b> Your dragon breathes fire automatically. Line up with its glowing eye to deal damage.</p><p><b>Pulse</b> with Space or the button just before red fireballs reach you. Watch for the gold ring. Each pulse lasts half a second. Near misses shorten the cooldown. Leave red lanes before lightning strikes.</p>Defeat three titans to clear the trial, then keep flying for a higher score.",
-    [
-      ["Take flight", () => start(), "primary"],
-      ["Main menu", home],
-    ],
-    home,
+    "How to play",
+    guideMarkup("skyrend"),
+    s
+      ? [
+          ["Resume", input.clear, "primary"],
+          ["Back to pause", pause],
+        ]
+      : [
+          ["Take flight", () => start(), "primary"],
+          ["Main menu", home],
+        ],
+    s ? pause : home,
   );
 }
 function start(daily = false, seed = daily ? today() : randomSeed()) {
@@ -103,6 +109,7 @@ function pause() {
         .join("<br>"),
     [
       ["Resume", input.clear, "primary"],
+      ["How to play", guide],
       ["Restart this flight", () => start(run.daily, run.seed)],
       ["Main menu", home],
     ],

@@ -4,6 +4,18 @@
 
 Serve the project root with `python3 -m http.server 8000` and open http://localhost:8000. The arcade uses browser ES modules, so opening the HTML directly via file:// will not load the game. No frontend build or runtime packages are required.
 
+## Playing and navigating
+
+The spotlight cycles through Afterglow, Going Under and Skyrend using the arrow buttons, dots or a swipe. Press / to search the library. Favorites are saved locally. Surprise me draws from the matching games or the full public library if there are no matches. Just Us sits at the bottom, outside the public game list.
+
+During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header or Close game in a menu to return to the arcade. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
+
+The home page uses locally hosted Outfit and Archivo Black. Their licenses are in assets/.
+
+## Browser checks
+
+With the arcade running on port 8000 and Playwright and Chromium installed, run `node checks/navigation.cjs`. It checks the public library, the locked entrance, and the pause, help, resume and exit flows in portrait, landscape and desktop layouts. Set `ARCADE_URL` for a different local server or `CHROMIUM_PATH` for an existing Chromium executable. The usual `npm test` suite needs no browser.
+
 ## Games
 
 - [Going Under](games/going-under/) — A real-time island brawl for 2–8 players. Play with friends by code or warm up against bots.
@@ -76,7 +88,7 @@ Run `npm test` with Node 22+ for the simulation tests. The game uses a simplifie
 
 ## Adding games
 
-Create games/<slug>/index.html and link it from the root page with relative paths. Include index.html, arcade.css, arcade.js, night.js and games/ in the static deployment. The separately hosted snapshot does not update with GitHub Pages.
+Create games/<slug>/index.html and link it from the root page with relative paths. Add each public game as an article with a unique ID in the library. Include index.html, arcade.css, lobby.js, arcade.js, night.js, assets/ and games/ in the static deployment. The separately hosted snapshot does not update with GitHub Pages.
 
 ## Action games
 

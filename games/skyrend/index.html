@@ -10,6 +10,7 @@
     <title>Skyrend · Arcade</title>
     <link rel="stylesheet" href="../shared/arc.css" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="../shared/exit.css" />
   </head>
   <body>
     <canvas
@@ -17,8 +18,11 @@
       aria-label="Dragon flight. Drag to steer. Press Space or tap Pulse to reflect fireballs."
     ></canvas>
     <nav>
-      <a href="../../" aria-label="All games"
-        ><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg
+      <a
+        href="../../"
+        class="arcade-close"
+        aria-label="Close game"
+        title="Close game and return to arcade"
       ></a>
       <button id="sound" aria-label="Sound"></button>
       <button id="pause" hidden aria-label="Pause">
@@ -65,6 +69,6 @@
       <div id="hint"></div>
     </section>
     <dialog id="modal" aria-label="Flight options"></dialog>
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?menu=1"></script>
   </body>
 </html>

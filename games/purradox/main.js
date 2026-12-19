@@ -8,7 +8,7 @@ import {
   panel,
   screenCanvas,
   clamp,
-} from "../shared/arc.js";
+} from "../shared/arc.js?menu=1";
 import {
   rooms,
   start,
@@ -115,17 +115,30 @@ function choose() {
     home,
   );
 }
+function guide() {
+  panel(
+    "Museum guide",
+    "How to play",
+    "<b>Reach the golden fish.</b> Tap a floor tile, swipe, tilt or use WASD or the arrow keys. Each step advances the clock one beat. Collect both gems for a perfect heist." +
+      "<p><b>Rewind (R or Space)</b> on a letter. Your double follows your recorded path and stays on the switch. Time your moves so the gates are open when you cross.</p>" +
+      "<p><b>Wait (E)</b> to let a laser turn dotted. Undo removes a step or, at the start, your last recording.</p>",
+    [
+      ["Resume", stop, "primary"],
+      ["Back to pause", pause],
+    ],
+    pause,
+  );
+}
 function pause() {
   if (!s || s.won || $("modal").open) return;
   stop();
   panel(
     $("eyebrow").textContent,
     "Time stopped",
-    "Tap a floor tile, swipe, use Tilt or move with the arrows. Each step advances the clock. <b>Rewind on a letter</b> to record your path. Your double repeats it and stays on the switch. Wait to advance time. Undo removes a move or your last recording at the start.<p>" +
-      instructions() +
-      "</p>",
+    instructions(),
     [
       ["Resume", stop, "primary"],
+      ["How to play", guide],
       ["Restart this vault", () => play(s.index, s.day)],
       ["Museum map", choose],
       ["Main menu", home],

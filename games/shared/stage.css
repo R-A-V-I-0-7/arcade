@@ -209,3 +209,25 @@ small,
     margin: 6px auto 13px;
   }
 }
+#panel {
+  max-height: calc(100dvh - 95px);
+  overflow-y: auto;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+#panel,
+#panel * {
+  touch-action: pan-y pinch-zoom;
+}
+#rules {
+  margin: 6px 3px;
+}
+#panel p {
+  white-space: pre-line;
+}
+@media (max-width: 380px) {
+  #rules {
+    display: block;
+    margin: 10px auto;
+  }
+}
