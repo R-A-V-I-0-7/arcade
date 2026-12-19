@@ -1,5 +1,6 @@
 import { token, connect, send } from "../shared/rooms.js";
-import { clamp } from "./journey.js";
+import { clamp } from "./journey.js?v=wish";
+import { profile, reaction } from "./players.js?v=wish";
 const alphabet = /^[A-HJ-NP-Z2-9]+$/;
 export function parseInvite(s) {
   const [room, ticket, ...rest] = s.split(".");
@@ -84,6 +85,14 @@ export function duet(invite, callbacks) {
       }
       if (!paired) return;
       if (guest) callbacks.receive(data);
+      else if (data.type === "ready")
+        callbacks.receive({ type: "ready", player: profile(data.player, 1) });
+      else if (data.type === "react" && reaction(data.code))
+        callbacks.receive({
+          type: "react",
+          round: data.round,
+          code: data.code,
+        });
       else if (data.type === "control") {
         callbacks.receive({
           type: "control",

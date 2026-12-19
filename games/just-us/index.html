@@ -9,8 +9,15 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#111634" />
+    <link rel="icon" href="../../assets/arcade.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      as="image"
+      href="make-a-wish.webp"
+      fetchpriority="high"
+    />
     <title>Just Us · Arcade</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=wish" />
     <link rel="stylesheet" href="../shared/exit.css?view=1" />
     <script type="module" src="../shared/landscape.js"></script>
   </head>
@@ -50,13 +57,23 @@
       <div class="level">
         <small id="chapter"></small>
         <h2 id="heading"></h2>
-        <div id="stars"></div>
+        <div class="trail">
+          <span id="distance"></span><span id="stars"></span>
+        </div>
+        <progress
+          id="progress"
+          max="1"
+          value="0"
+          aria-label="Chapter progress"
+        ></progress>
       </div>
+      <div id="letter"></div>
+      <div id="reactions" role="group" hidden></div>
       <div id="guide" role="status"></div>
       <div id="pad"></div>
       <div id="msg" role="status"></div>
     </main>
     <dialog id="modal" aria-labelledby="modalTitle"></dialog>
-    <script type="module" src="main.js?view=1"></script>
+    <script type="module" src="main.js?v=wish"></script>
   </body>
 </html>

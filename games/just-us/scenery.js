@@ -1,400 +1,326 @@
 import { draw } from "../shared/arc.js";
-import { random } from "../shared/art.js";
-import { WIDTH, clamp, THREAD, hanging } from "./journey.js";
+import {
+  clamp,
+  THREAD,
+  hanging,
+  widthOf,
+  hazards,
+  solid,
+} from "./journey.js?v=wish";
+import { characters, names } from "./players.js?v=wish";
+import { friend, sparkle, heart } from "./travelers.js?v=wish";
 const { sin, cos, PI, abs, min, max, floor } = Math;
-export const rose = "#ff9aaf",
-  aqua = "#85f3e8",
-  honey = "#ffe395";
-const palettes = [
-  [
-    "#0b1235",
-    "#473973",
-    "#c97095",
-    "#ffb497",
-    "#66436e",
-    "#3c325c",
-    "#211f43",
-    "#121431",
-  ],
-  [
-    "#09264c",
-    "#126284",
-    "#4fa59f",
-    "#ffd89e",
-    "#316282",
-    "#233c68",
-    "#172449",
-    "#121635",
-  ],
-  [
-    "#261539",
-    "#953c6b",
-    "#f37670",
-    "#ffdc8b",
-    "#934875",
-    "#552751",
-    "#361e48",
-    "#1b1634",
-  ],
-];
-export function heart(c, x, y, z, col) {
-  c.save();
-  c.translate(x, y);
-  c.scale(z, z);
-  c.beginPath();
-  c.moveTo(0, 0.89);
-  c.bezierCurveTo(-0.35, 0.5, -1, -0.014, -1, -0.45);
-  c.bezierCurveTo(-1, -1.045, -0.28, -1.2, 0, -0.628);
-  c.bezierCurveTo(0.28, -1.2, 1, -1.045, 1, -0.45);
-  c.bezierCurveTo(1, -0.014, 0.35, 0.5, 0, 0.89);
-  c.fillStyle = col;
-  c.fill();
-  c.restore();
-}
-function sparkle(c, x, y, z, col) {
-  const { poly } = draw(c);
-  poly(
-    col,
-    x,
-    y - z,
-    x + z * 0.17,
-    y - z * 0.21,
-    x + z * 0.82,
-    y,
-    x + z * 0.17,
-    y + z * 0.21,
-    x,
-    y + z,
-    x - z * 0.17,
-    y + z * 0.21,
-    x - z * 0.82,
-    y,
-    x - z * 0.17,
-    y - z * 0.21,
-  );
-}
-function pine(c, x, y, z, col) {
-  const { poly } = draw(c);
-  for (let j = 0; j < 4; j++) {
-    let b = y - z * (0.46 - j * 0.17),
-      r = z * (0.085 + j * 0.033);
-    poly(
-      col,
-      x - r,
-      b,
-      x - r * 0.61,
-      b - 0.11 * z,
-      x - r * 0.75,
-      b - 0.114 * z,
-      x,
-      y - z * (1 - j * 0.138),
-      x + r * 0.95,
-      b - z * 0.082,
-      x + r * 0.66,
-      b - 0.096 * z,
-      x + r,
-      b,
-      x,
-      b - 0.086 * z,
-    );
-  }
-}
-function hills(c, w, h, theme, title) {
-  const { grad, box, line, oval, glow, poly } = draw(c),
-    rng = random(7843);
-  const p = palettes[theme],
-    u = min(w, h * 1.38);
-  box(0, 0, w, h, 0, grad(0, h * 0.735, ...p.slice(0, 4)));
-  for (let j = 0; j < 220; j++) {
-    const x = rng() * w,
-      y = rng() * h * 0.61,
-      r = rng() * 1.37;
-    oval(x, y, r, r, "#fffadd90");
-    if (j % 21 === 0) sparkle(c, x, y, r * 2.8 + 1.5, "#fffaffbd");
-  }
-  const r = u * (title ? 0.134 : 0.068),
-    X = title ? w * 0.5 : w * 0.765,
-    Y = h * (title ? 0.381 : 0.246);
-  glow(X, Y, 2.58 * r, "#ffbd7968");
-  glow(X, Y, 1.57 * r, "#ffe2a9bb");
-  oval(X, Y, r, r, grad(Y - r, 2 * r, "#fffedb", "#fff0b8", "#ffb79c"));
-  oval(X, Y, r * 1.08, r * 1.08, null, "#ffedc54a", 1);
-  for (let j = 0; j < 16; j++) {
-    const y = rng() * h * 0.36 + 0.245 * h,
-      x = w * rng(),
-      k = (rng() * 0.21 + 0.065) * u;
-    poly(
-      "#ffddca1a",
-      x - k,
-      y,
-      x - k * 0.48,
-      y - 2,
-      x - k * 0.06,
-      y - k * 0.06,
-      x + 0.3 * k,
-      y - 3,
-      x + 0.96 * k,
-      y - 2,
-      x + 0.3 * k,
-      y + 4,
-    );
-  }
-  for (let j = 0; j < 4; j++) {
-    let base = h * (0.557 + 0.084 * j),
-      col = p[4 + j];
-    const ridge = (x) =>
-      base +
-      cos((x / u) * 8 + j) * u * 0.052 +
-      sin((x / u) * 19 + j * 2) * u * 0.022 -
-      (x < w * 0.15 || x > w * 0.85 ? u * 0.06 : 0);
-    for (let x = -25; x < w; x += 22) {
-      const y = ridge(x),
-        ny = ridge(x + 22);
-      poly(col, x - 1, h, x - 1, y, x + 23, ny, x + 23, h);
-      if (j >= 1)
-        for (let i = 0; i < 3; i++) {
-          const a = x + 7 * i;
-          pine(
-            c,
-            a,
-            ridge(a) + u * 0.019,
-            (0.032 + rng() ** 2 * 0.122) * u * (0.57 + 0.25 * j),
-            col,
-          );
-        }
-    }
-    box(
-      0,
-      base - u * 0.038,
-      w,
-      h,
-      0,
-      grad(base - u * 0.038, u * 0.19, "#ffafd500", "#ffacc137"),
-    );
-  }
-  const water = h * 0.803;
-  box(0, water, w, h - water, 0, grad(water, h - water, p[5], p[6], p[7]));
-  for (let i = 0; i < 126; i++) {
-    const x = w * rng(),
-      y = water + rng() * (h - water);
-    line("#ffbcb642", rng() * 1.58, x, y, x + u * rng() * 0.058, y);
-  }
-  for (let j = 0; j < 38; j++) {
-    const a = (rng() - 0.5) * r * 2.85,
-      y = water + rng() * (h - water);
-    line("#ffe7c744", rng() * 2.1, X + a, y, X + a + r * rng() * 0.32, y);
-  }
-  box(
-    0,
-    h * 0.65,
-    w,
-    h * 0.35,
-    0,
-    grad(h * 0.65, h * 0.35, "#0c123000", "#080e2bcc"),
-  );
-}
-let backdrop,
-  key = "";
-export function sky(c, w, h, t, theme, title = false) {
-  const { glow, oval, box, line, grad } = draw(c);
-  const k = [w, h, theme, title].join();
-  if (k !== key) {
-    const d = min(devicePixelRatio || 1, 2, 2100 / max(w, h));
-    backdrop = document.createElement("canvas");
-    backdrop.width = w * d;
-    backdrop.height = h * d;
-    const ctx = backdrop.getContext("2d");
-    ctx.scale(d, d);
-    hills(ctx, w, h, theme, title);
-    key = k;
-  }
-  c.drawImage(backdrop, 0, 0, w, h);
-  const u = min(w, h * 1.15);
-  for (let j = 0; j < (title ? 17 : 9); j++) {
-    const q = (0.23 + j * 0.2468 + t * (0.014 + (j % 3) * 0.004)) % 1;
-    const x =
-        w * (0.042 + 0.93 * ((j * 0.61802) % 1)) + u * 0.017 * sin(t * 0.6 + j),
-      y = h * (0.87 - q);
-    if (title && abs(x - w * 0.5) < u * 0.21) continue;
-    const z = u * (0.005 + 0.0101 * ((j * 0.219) % 1));
-    c.save();
-    c.translate(x, y);
-    c.rotate(sin(t + j) * 0.09);
-    glow(0, 0, z * 3.6, "#ffad4c70");
-    box(
-      -z * 0.67,
-      -z,
-      z * 1.34,
-      2 * z,
-      z * 0.36,
-      grad(-z, 2 * z, "#ff8c60", "#ffcb72", "#ffffa5"),
-    );
-    line("#944359", z * 0.17, -0.49 * z, z, 0.49 * z, z);
-    c.restore();
-  }
-  for (let i = 0; i < 54; i++) {
-    const x = (i * 0.613841 * w + sin(t * 0.66 + i) * u * 0.03) % w,
-      y = (i * 0.368 * h - t * 0.014 * h + 10000 * h) % h;
-    const r = (1 + cos(i * 13 + t * 1.91)) * 0.87 + 0.27;
-    if (i % 7 === 0) {
-      glow(x, y, 7 * r, "#ffc36960");
-      sparkle(c, x, y, r * 2.4, "#fff7d8");
-    } else oval(x, y, r, r, "#ffe79aa9");
-  }
-}
-function scarf(c, col, d, t) {
-  c.save();
-  c.scale(d, 1);
-  c.beginPath();
-  c.moveTo(-0.18, -0.49);
-  c.bezierCurveTo(-0.42, -0.5, -0.56, -0.72, -0.93, -0.54 + 0.08 * sin(t * 4));
-  c.lineTo(-0.805, -0.48 + 0.08 * sin(t * 4));
-  c.lineTo(-0.866, -0.401 + 0.08 * sin(t * 4));
-  c.bezierCurveTo(-0.54, -0.635, -0.42, -0.29, -0.22, -0.33);
-  c.fillStyle = col;
-  c.fill();
-  c.restore();
-}
-export function friend(c, x, y, r, i, t, face, run = 0, air = false) {
-  const { poly, box, line, oval, grad, glow } = draw(c);
-  const ink = "#231e3f",
-    light = i ? "#a7edee" : "#fff4ed",
-    mid = i ? "#4595bf" : "#e6a9b0",
-    shadow = i ? "#263d79" : "#b46a93",
-    accent = i ? "#57ffdc" : "#ff436e";
-  c.save();
-  c.translate(x, y);
-  c.scale(r * face, r);
-  c.translate(0, -0.03 * sin(t * 3 + i) - 0.075 * abs(sin(t * 13)) * run);
-  c.rotate(air ? 0.1 : run * 0.078);
-  for (let d of [-1, 1]) {
-    const walk = d * sin(t * 17) * run * 0.13;
-    oval(
-      d * 0.166 + walk,
-      -0.095 + (air ? d * 0.083 : walk * 0.53),
-      0.118,
-      0.089,
-      shadow,
-    );
-  }
-  if (i) {
-    c.beginPath();
-    c.moveTo(-0.23, -0.15);
-    c.bezierCurveTo(-0.58, 0, -0.736, -0.46, -0.48, -0.67 + 0.122 * sin(t * 2));
-    c.strokeStyle = mid;
-    c.lineWidth = 0.13;
-    c.stroke();
-  }
-  scarf(c, accent, 1, t);
-  oval(0, -0.34, 0.32, 0.289, grad(-0.62, 0.61, light, mid, shadow));
-  oval(0.035, -0.268, 0.176, 0.16, light);
-  for (const d of [-1, 1]) {
-    oval(0.296 * d, -0.3 + (air ? -0.114 : 0), 0.087, 0.114, mid);
-    if (i) {
-      poly(mid, d * 0.422, -0.8, d * 0.407, -1.294, d * 0.06, -1.06);
-      poly("#8f9dde", d * 0.35, -0.992, d * 0.362, -1.2, d * 0.175, -1.047);
-    } else {
+const honey = "#ffe395";
+const load = (file) => {
+  const img = new Image();
+  img.src = new URL(file, import.meta.url);
+  return img;
+};
+const cover = load("make-a-wish.webp"),
+  skies = load("horizons.webp"),
+  island = load("island.webp");
+const ready = (image) => image.complete && image.naturalWidth > 0;
+function mist(c, w, h, t, theme) {
+  const { oval, glow } = draw(c);
+  for (let i = 0; i < 62; i++) {
+    const x = w * ((i * 0.617 + 1 + 0.025 * sin(i + t * 0.28)) % 1);
+    const y = h * ((i * 0.357 + 1 + 0.041 * cos(i + t * 0.32)) % 1);
+    const r = ((1.24 + cos(i + t * 1.6)) * min(w, h)) / 650;
+    if (i % 6 === 1) {
       c.save();
-      c.translate(d * 0.179, -1.03);
-      c.rotate(d * (0.206 + 0.05 * cos(t * 3)) - 0.085 * run);
-      oval(0, -0.165, 0.119, 0.329, grad(-0.42, 0.52, light, mid));
-      oval(0, -0.177, 0.056, 0.22, "#ff94a8");
+      c.translate(x, y);
+      c.rotate(i + t * 0.6);
+      oval(0, 0, 2.3 * r, r, theme === 1 ? "#75eab491" : "#ffafccb0");
+      c.restore();
+    } else {
+      if (i % 4 === 0) glow(x, y, r * 6, "#ffb64b80");
+      oval(x, y, r, r, "#fff0aca8");
+    }
+  }
+}
+export function scene(c, w, h, t) {
+  c.fillStyle = "#121433";
+  c.fillRect(0, 0, w, h);
+  const wide = w > h * 1.14;
+  if (ready(cover)) {
+    const size = wide
+      ? max(w * 0.8, h * 1.5)
+      : max(w * 1.03, min(w * 1.91, h * 1.05));
+    const x = wide ? w * 0.663 : w * 0.5,
+      y = wide ? h * 0.5 : h * 0.401;
+    c.drawImage(cover, x - size * 0.5, y - size / 3, size, (size * 2) / 3);
+    const shade = wide
+      ? c.createLinearGradient(0, 0, w, 0)
+      : c.createLinearGradient(0, 0, 0, h);
+    const colors = wide
+      ? [
+          [0, "#100d2dfc"],
+          [0.265, "#130e32ef"],
+          [0.51, "#17103644"],
+          [0.8, "#160d2000"],
+        ]
+      : [
+          [0, "#121433"],
+          [0.19, "#121433e8"],
+          [0.328, "#12143305"],
+          [0.456, "#12143300"],
+          [0.608, "#121433d1"],
+          [0.68, "#121433"],
+          [1, "#0c0c24"],
+        ];
+    for (const [offset, color] of colors) shade.addColorStop(offset, color);
+    c.fillStyle = shade;
+    c.fillRect(0, 0, w, h);
+  }
+  mist(c, w, h, t, 0);
+}
+function sky(c, w, h, t, chapter, progress) {
+  const theme = floor(chapter / 3);
+  c.fillStyle = "#111435";
+  c.fillRect(0, 0, w, h);
+  if (ready(skies)) {
+    const dh = max(0.68 * h, w / 2.97),
+      dw = dh * 3;
+    const x = (w - dw) * (0.1 + progress * 0.8);
+    c.drawImage(
+      skies,
+      1,
+      theme * 418 + 5,
+      1252,
+      410,
+      x,
+      (h - dh) * 0.5,
+      dw,
+      dh,
+    );
+  }
+  const g = c.createLinearGradient(0, 0, 0, h);
+  for (const [offset, color] of [
+    [0, "#080922d9"],
+    [0.156, "#141134fa"],
+    [0.36, "#190f3239"],
+    [0.56, "#120f302c"],
+    [0.78, "#0d0b2780"],
+    [0.84, "#0d0b27f7"],
+    [1, "#0b0922"],
+  ])
+    g.addColorStop(offset, color);
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  mist(c, w, h, t, theme);
+}
+function crystal(c, p, t, state) {
+  const { box, line, poly, grad } = draw(c);
+  const { x, y, w } = p;
+  box(x, y - 3, w, 28, 5, grad(y, 32, "#ddffff", "#4dd1fd", "#435aef"));
+  for (let n = 0; n < 6; n++) {
+    const left = x + (n * w) / 6;
+    poly(
+      n % 2 ? "#67b6ef" : "#8ee1f3",
+      left,
+      y + 23,
+      left + w / 12,
+      y + 31 + 11 * cos(n),
+      left + w / 6,
+      y + 23,
+    );
+  }
+  line("#fff", 3, x + 3, y - 2, x + w - 3, y - 2);
+  if (!state) return;
+  for (let i = 0; i < 4; i++) {
+    const left = x + w * (0.15 + 0.22 * i);
+    line(
+      "#31255d",
+      2,
+      left,
+      y,
+      left + 6,
+      y + 9,
+      left - 4,
+      y + 15,
+      left + 6,
+      y + 26,
+    );
+  }
+  const remain = clamp((state.at - t) / 1.1, 0, 1);
+  box(x, y - 6, w * remain, 5, 2, remain < 0.3 ? "#ff656e" : "#ffd85e");
+}
+function terrain(c, p, s, t) {
+  const { oval, box, line, glow, grad } = draw(c);
+  const { type, x, y, w } = p;
+  if (!solid(s, p)) {
+    c.setLineDash([6, 7]);
+    line(type === "ice" ? "#a2fbff96" : "#ffda7892", 3, x, y, x + w, y);
+    c.setLineDash([]);
+    if (type === "bridge") {
+      glow(x + w / 2, y, 36, "#803a82ec");
+      box(x + w / 2 - 10, y - 5, 20, 16, 4, "#ffedb4");
+      box(x + w / 2 - 6, y - 15, 12, 16, 5, null, honey, 3);
+      oval(x + w / 2, y + 2, 2, 3, "#543241");
+    }
+    return;
+  }
+  if (type === "ice") return crystal(c, p, s.t, s.ice[p.id]);
+  if (type === "bridge") {
+    line("#713835", 9, x, y + 5, x + w, y + 5);
+    const n = Math.ceil(w / 19),
+      size = w / n;
+    for (let j = 0; j < n; j++) {
+      box(
+        x + j * size,
+        y - 2,
+        size - 2,
+        16,
+        4,
+        grad(y, 16, "#fffab9", "#ffba52", "#893775"),
+      );
+      if (j % 2 === 0)
+        sparkle(c, x + j * size, y - 9, 3.5 + sin(t * 4 + j) * 2, honey);
+    }
+    return;
+  }
+  if (type === "lift" || type === "ferry") {
+    const vertical = type === "lift";
+    const [left, top, , , range] = s.room.tiles[p.id];
+    c.setLineDash([5, 7]);
+    line(
+      "#edfbffc9",
+      2,
+      left + w / 2 - (vertical ? 0 : range),
+      top - (vertical ? range : 0),
+      left + w / 2 + (vertical ? 0 : range),
+      top + (vertical ? range : 0),
+    );
+    c.setLineDash([]);
+    glow(x + w / 2, y, w * 0.8, "#4ae7feba", 50);
+    for (let i = 0; i < 7; i++)
+      oval(
+        x + (w * (i + 0.5)) / 7,
+        y + 10,
+        w * 0.135,
+        13 + sin(i * 2) * 7,
+        grad(y - 6, 37, "#fdffff", "#9fdbfc", "#6979cc"),
+      );
+    box(x, y - 4, w, 13, 6, grad(y - 3, 14, "#fff", "#a4f7fa"));
+    for (const d of [-1, 1]) {
+      c.save();
+      c.translate(x + w / 2, y + 8);
+      c.rotate(vertical ? PI / 2 : 0);
+      line("#1a688f", 2.5, d * 7, -4, d * 12, 0, d * 7, 4);
       c.restore();
     }
-  }
-  box(-0.325, -0.576, 0.674, 0.149, 0.078, accent);
-  oval(0.24, -0.504, 0.06, 0.06, honey);
-  oval(0, -0.809, 0.455, 0.353, grad(-1.15, 0.706, light, light, mid));
-  oval(0.075, -0.77, 0.354, 0.252, i ? "#e0ffff" : "#fff8f2");
-  const blink = sin(t * 1.7 + i) > 0.993;
-  for (let d of [-1, 1]) {
-    const x = 0.077 + 0.154 * d;
-    oval(x, -0.781, 0.053, blink ? 0.008 : 0.078, ink);
-    if (!blink) oval(x + 0.013, -0.808, 0.016, 0.023, "white");
-    oval(0.071 + 0.239 * d, -0.69, 0.07, 0.032, "#ff9fb5b0");
-  }
-  line(ink, 0.018, 0.042, -0.688, 0.084, -0.664, 0.126, -0.691);
-  if (i) sparkle(c, -0.26, -1.051, 0.082, honey);
-  else heart(c, -0.27, -1.041, 0.082, "#ff416c");
-  c.restore();
-}
-export function meadow(c, x, y, w, depth, seed, mode = "") {
-  const { poly, grad, oval, line, box, glow } = draw(c);
-  const rng = random(113 * seed + 7123);
-  c.save();
-  c.translate(x, y);
-  const moving = mode === "ferry" || mode === "lift";
-  if (moving) {
-    glow(w / 2, 4, w * 0.97, "#94eeff70", 37);
-    for (let i = 0; i < 7; i++)
-      oval((w * (i + 0.5)) / 7, 8, w * 0.135, 10 + rng() * 7, "#bfb7e6");
-    box(0, -4, w, 13, 7, "#fff6ec");
-    for (let i = 0; i < 6; i++)
-      oval(((i + 0.5) * w) / 6, 6, w * 0.078, 8, "#fff2f8");
-    c.restore();
     return;
   }
-  if (mode === "bridge") {
-    for (let i = 0; i < w; i += 15)
-      box(i, -3, 13, 15, 4, "#ffc579", "#fffbad", 1.65);
-    line("#fff2ae", 2, 0, 0, w, 0);
-    c.restore();
-    return;
-  }
-  const side = grad(0, depth, "#70385f", "#392654", "#171833");
-  box(0, 0, w, depth, 9, side);
-  for (let i = 0; i < w - 8;) {
-    const z = min(w - i, 13 + rng() * 30);
-    poly(
-      i % 2 ? "#19143752" : "#a177922b",
-      i,
-      6,
-      i + z,
-      8,
-      i + z,
-      depth * 0.44,
-      i + z * 0.41,
-      depth * (0.55 + rng() * 0.44),
-      i,
-      depth * 0.49,
-    );
-    i += z;
-  }
-  for (let i = 0; i < w - 9; i += 18) {
-    const z = rng() * depth * 0.77;
-    line("#365761", 2, i + 6, 4, i + 7, z);
-    for (let v = 0; v < z; v += 11)
-      oval(i + 6 + cos(v) * 3, v, 3.4, 5, "#427678");
-  }
-  box(-2, -4, w + 4, 14, 6, "#295567");
-  for (let i = 2; i < w - 3; i += 7) {
-    const k = rng();
-    oval(i, 2, 5.6, k * 6 + 3, "#529797");
-    poly("#88d1a5", i - 2, 0, i - 6, -k * 12, i, 0, i + 3, -8, i + 2, 0);
-    if (k > 0.75) {
-      line("#70bd9f", 1.4, i, 0, i + 1, -14 - k * 6);
-      oval(i, -13 - k * 5, 3, 2.6, i % 3 ? rose : honey);
-    }
-  }
-  box(0, -4, w, 5, 2, "#c4e699");
-  if (mode === "spring") {
-    for (let i = 0; i < w; i += 13) {
-      oval(i + 6, -1, 9, 9, "#fe6381");
-      oval(i + 6, -4, 7, 4, "#ffd1b4");
-    }
-    for (let i = -1; i < 2; i++)
-      line(
-        "#ffdeac",
-        3,
-        w / 2 + i * 21 - 6,
-        -18,
-        w / 2 + i * 21,
-        -24,
-        w / 2 + i * 21 + 6,
-        -18,
+  const height = min(w * 0.75, 170);
+  if (ready(island))
+    c.drawImage(island, x - 2, y - height * 0.229, w + 4, height);
+  else box(x, y, w, 65, 11, grad(y, 65, "#84b960", "#392358", "#201637"));
+  if (type === "spring") {
+    for (let i = 0; i < 6; i++) {
+      const mid = x + ((i + 0.5) * w) / 6;
+      oval(
+        mid,
+        y - 2,
+        w / 9,
+        12,
+        grad(y - 15, 25, "#ffa6bd", "#ff3870", "#a31d71"),
+        "#ffb2bb",
+        1,
       );
+      oval(mid - 2, y - 9, 5, 3, "#fff1c3");
+    }
+    for (let i = -1; i <= 1; i++) {
+      const ax = x + w / 2 + i * 20,
+        ay = y - 21 + 2 * sin(t * 6);
+      line("#43133c", 6, ax - 6, ay, ax, ay - 7, ax + 6, ay);
+      line("#fff9ce", 3, ax - 6, ay, ax, ay - 7, ax + 6, ay);
+    }
   }
-  c.restore();
+}
+function danger(c, h, t) {
+  const { oval, poly, line, glow, grad } = draw(c);
+  const { x, y } = h;
+  glow(x, y, 55, "#ff2746b0");
+  if (h.kind === "thorn") {
+    for (const d of [-1, 0, 1]) {
+      const a = x + d * 19,
+        b = y - 23 + abs(d) * 8;
+      poly("#5a1534", a - 14, y + 11, a, b - 5, a + 14, y + 11);
+      poly(
+        grad(b, 32, "#ffe0d4", "#ff394b", "#bf125d"),
+        a - 11,
+        y + 10,
+        a,
+        b,
+        a + 11,
+        y + 10,
+      );
+      line("#fff1b7", 1.6, a - 4, b + 12, a, b, a + 4, b + 12);
+    }
+  } else {
+    for (let i = 0; i < 9; i++) {
+      const a = (i * 2 * PI) / 9 + t;
+      line("#ff9470", 3, x, y, x + cos(a) * 22, y + sin(a) * 22);
+    }
+    oval(
+      x,
+      y,
+      17,
+      17,
+      grad(y - 17, 33, "#ff7958", "#f31b4a", "#650d54"),
+      "#ffdbc3",
+      1.6,
+    );
+    line("#55113c", 4, x - 9, y - 4, x, y, x + 9, y - 4);
+    for (const d of [-1, 1]) oval(x + d * 6, y + 1, 2, 3, "#fffecb");
+  }
+}
+function beacon(c, x, y, t, lit, last) {
+  const { line, oval, box, glow, grad } = draw(c);
+  const color = lit ? honey : "#8884af";
+  glow(x, y - 53, 102, lit ? "#ffbf65ae" : "#461a64a7");
+  if (last) {
+    for (const width of [11, 5]) {
+      c.lineWidth = width;
+      c.strokeStyle = width === 11 ? "#78434f" : color;
+      c.beginPath();
+      c.moveTo(x - 45, y);
+      c.lineTo(x - 45, y - 63);
+      c.arc(x, y - 63, 45, PI, 2 * PI);
+      c.lineTo(x + 45, y);
+      c.stroke();
+    }
+    for (let i = -4; i <= 4; i++) {
+      const a = (PI * i) / 9;
+      oval(
+        x + sin(a) * 48,
+        y - 63 - 48 * cos(a),
+        5,
+        5,
+        i % 2 ? "#f07692" : "#ffcc85",
+      );
+    }
+    heart(c, x, y - 51 + 4 * sin(t * 3), 23, lit ? "#ff6385" : color);
+  } else {
+    line("#46253c", 9, x, y, x, y - 48);
+    line(color, 3, x, y - 12, x, y - 46);
+    box(x - 20, y - 80, 40, 48, 9, "#452342", color, 3);
+    box(
+      x - 14,
+      y - 74,
+      28,
+      36,
+      5,
+      lit ? grad(y - 76, 40, "#ef614d", "#ffb350", "#ffe484") : "#423c73",
+    );
+    oval(x, y - 87, 6, 6, null, color, 3);
+    heart(c, x, y - 55, 10, lit ? "#fffde5" : "#aca4de");
+    if (lit) {
+      const ay = y - 104 + 4 * sin(t * 3);
+      line("#472440", 7, x - 8, ay, x, ay + 8, x + 8, ay);
+      line(honey, 3, x - 8, ay, x, ay + 8, x + 8, ay);
+    }
+  }
 }
 export function thread(c, a, b, t, tension) {
   const { glow } = draw(c);
@@ -418,142 +344,170 @@ export function thread(c, a, b, t, tension) {
     sparkle(c, X, Y, 3, "#fff9c8");
   }
 }
-export function scene(c, w, h, t) {
-  const short = h < 560 && w > h;
-  const u = min(w, h * 1.08),
-    x = short ? w * 0.244 : w * 0.5,
-    y = h * (short ? 0.68 : 0.52);
-  sky(c, w, h, t, 0, true);
-  const { oval, glow } = draw(c);
-  c.save();
-  c.translate(x, y);
-  c.scale(u / 535, u / 535);
-  meadow(c, -165, 0, 330, 123, 3);
-  for (let d of [-1, 1]) {
-    oval(d * 68, -2, 48, 8, "#251a3b88");
-    friend(c, d * 68, -3, 77, d === 1 ? 1 : 0, t, -d);
-  }
-  thread(c, { x: -47, y: -38 }, { x: 47, y: -38 }, t, 0.56);
-  glow(0, -108, 68, "#fc798460");
-  heart(c, 0, -107 + sin(t * 2) * 6, 17, "#ff617a");
-  c.restore();
-  if (!short) c.drawImage(shade(), 0, h * 0.544, w, h * 0.456);
-}
-let shadow;
-function shade() {
-  if (!shadow) {
-    shadow = document.createElement("canvas");
-    shadow.width = 1;
-    shadow.height = 200;
-    const c = shadow.getContext("2d"),
-      { box, grad } = draw(c);
-    box(
-      0,
-      0,
-      1,
-      200,
-      0,
-      grad(0, 200, "#10122b00", "#10122bf8", "#0f1129", "#11112a"),
+
+function labels(c, s, players, positions, emotes, clock, x0, y0, z, w, h, low) {
+  const { box, poly } = draw(c);
+  const titles = names(players);
+  const shown = [];
+  for (let i = 0; i < 2; i++) {
+    const p = positions[i],
+      emotion = emotes[i],
+      age = emotion ? clock - emotion.at : 10;
+    const show = age < 2.2;
+    const col = characters[players[i].pick].color;
+    c.font = "700 " + clamp(11 * z + 2, 11, 15) + "px Outfit,system-ui";
+    c.textAlign = "center";
+    const bw = min(111, c.measureText(titles[i]).width + 17);
+    const x = clamp(p.x * z + x0, bw / 2 + 4, w - bw / 2 - 4);
+    let y = clamp(
+      (p.y - (players[i].pick === 0 ? 65 : 57)) * z + y0,
+      29,
+      h - low,
     );
+    if (
+      shown[0] &&
+      abs(x - shown[0].x) < (bw + shown[0].bw) * 0.5 + 2 &&
+      abs(y - shown[0].y) < (show ? 60 : 25)
+    )
+      y = shown[0].y - (show ? 61 : 26);
+    shown.push({ x, y, bw });
+    c.save();
+    c.translate(x, max(29, y));
+    box(-bw / 2, -19, bw, 20, 10, "#100d2ccf", col, 1.2);
+    poly(col, -4, 1, 0, 5, 4, 1);
+    c.fillStyle = "white";
+    c.fillText(titles[i], 0, -5, bw - 8);
+    if (show) {
+      c.globalAlpha = clamp((2.2 - age) * 4, 0, 1);
+      c.translate(0, -45 - 3 * sin(age * 6));
+      const size = 1 + 0.14 * Math.exp(-age * 4) * sin(age * 19);
+      c.scale(size, size);
+      box(-22, -21, 44, 42, 17, "#fff4e9", col, 2);
+      c.font =
+        '28px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+      c.fillText(emotion.icon, 0, 10);
+    }
+    c.restore();
   }
-  return shadow;
 }
-export function playfield(c, w, h, s, chapter, t, fx, follow) {
-  const { oval, glow, line, grad, box } = draw(c);
-  sky(c, w, h, t, min(2, floor(chapter / 3)), false);
+export function playfield(
+  c,
+  w,
+  h,
+  s,
+  chapter,
+  clock,
+  fx,
+  follow,
+  players,
+  emotes,
+  reduced,
+) {
+  const { oval, line, glow } = draw(c);
+  const t = reduced ? 0 : clock,
+    [a, b] = s.players;
   const narrow = w / h < 1.03,
     small = h <= 550;
-  const high = small ? 50 : narrow ? 136 : 102,
-    low = small ? 78 : narrow ? 186 : 148;
-  const [a, b] = s.players;
-  const farY = max(a.y, b.y),
-    topY = min(70, a.y - 60, b.y - 60);
-  const zone = max(400, farY + 40) - topY + 64;
+  const high = small ? 58 : narrow ? 163 : 108;
+  const low = small ? 94 : narrow ? 179 : 171;
+  const near = min(a.y, b.y),
+    far = max(a.y, b.y);
+  const span = max(140, h - high - low);
   const scale = min(
-    w / (narrow ? 540 : 963),
-    (h - high - low) / max(420, zone),
-    1.58,
+    w / (narrow ? 488 : 834),
+    span / max(304, far - near + 181),
+    1.52,
   );
-  const center = clamp(
-    (a.x + b.x) / 2 + 58,
-    min(WIDTH / 2, w / (2 * scale) - 9),
-    max(WIDTH / 2, WIDTH - w / (2 * scale) + 9),
+  const width = widthOf(s.room);
+  const half = min(width / 2, w / (2 * scale) - 17);
+  const center = clamp((a.x + b.x) / 2 + 62, half, width - half);
+  const targetY = clamp((near + far) / 2 - 56, 126, 340);
+  const snap = follow.w !== w || follow.h !== h;
+  follow.w = w;
+  follow.h = h;
+  const ease = (old, current, weight) =>
+    snap ? current : old + (current - old) * weight;
+  follow.x = ease(follow.x, center, 0.155);
+  follow.y = ease(follow.y, targetY, 0.105);
+  follow.z = ease(follow.z, scale, 0.19);
+  const z = follow.z,
+    x0 = w / 2 - follow.x * z,
+    y0 = high + span * 0.52 - follow.y * z;
+  sky(
+    c,
+    w,
+    h,
+    t,
+    chapter,
+    (s.room.part + clamp(follow.x / width, 0, 1)) / s.room.parts,
   );
-  follow.x = follow.x === undefined ? center : follow.x * 0.86 + center * 0.14;
-  follow.z = follow.z === undefined ? scale : follow.z * 0.83 + scale * 0.17;
-  const z = follow.z;
-  const mid = clamp(max(230, (farY + topY) / 2), 225, 310);
   c.save();
-  c.translate(w / 2 - follow.x * z, high + (h - high - low) * 0.52 - mid * z);
+  c.translate(x0, y0);
   c.scale(z, z);
   for (const p of s.tiles) {
-    if (p.type === "bridge" && !s.lit) {
-      c.setLineDash([6, 8]);
-      line("#fff2c66a", 3, p.x, p.y, p.x + p.w, p.y);
-      c.setLineDash([]);
-      continue;
-    }
-    meadow(c, p.x, p.y, p.w, 84 + (p.id % 3) * 15, p.id + chapter * 31, p.type);
+    if ((p.x + p.w) * z + x0 < -12 || p.x * z + x0 > w + 12) continue;
+    terrain(c, p, s, t);
   }
   const goal = s.tiles.at(-1);
-  glow(849, goal.y - 56, 88, "#ffbf6577");
-  c.lineWidth = 5;
-  c.strokeStyle = honey;
-  c.beginPath();
-  c.moveTo(804, goal.y);
-  c.lineTo(804, goal.y - 64);
-  c.arc(849, goal.y - 64, 45, PI, 2 * PI);
-  c.lineTo(894, goal.y);
-  c.stroke();
-  heart(c, 849, goal.y - 54 + sin(t * 3) * 5, 19, s.lit ? rose : "#715374");
-  if (s.room.pads)
-    s.room.pads.forEach(([x, y], i) => {
-      const lit = s.lit || s.pressed[i];
-      oval(x, y - 2, 29, 7, lit ? honey : "#243052", honey, 2);
-      if (!lit) {
-        glow(x, y - 28, 28, "#ffda8770");
-        oval(x, y - 28, 10, 10, honey);
-        oval(x + 5, y - 31, 8, 8, "#845c84");
-      }
-    });
+  beacon(c, width - 72, goal.y, t, s.lit, s.room.part === s.room.parts - 1);
+  s.room.pads?.forEach(([x, y], i) => {
+    const lit = s.lit || s.pressed[i];
+    oval(x, y - 2, 29, 7, lit ? honey : "#171634", honey, 2);
+    glow(x, y - 27, 29, lit ? "#fff58d9b" : "#25123ee3");
+    oval(x, y - 25, 11, 11, honey);
+    if (!lit) oval(x + 5, y - 30, 9.5, 9.5, "#393460");
+  });
   s.room.stars.forEach(([x, y], i) => {
     if (s.gems & (1 << i)) return;
     y += sin(t * 3 + i) * 4;
-    glow(x, y, 35, "#ffe18cb0");
-    sparkle(c, x, y, 15, "#ffde60");
-    sparkle(c, x, y, 8, "#fffdeb");
-    if (i === s.room.key) oval(x, y, 21, 21, null, honey, 1.6);
+    glow(x, y, 38, "#ffb954e6");
+    sparkle(c, x, y, 18, "#af541e");
+    sparkle(c, x, y, 16, "#ffdf62");
+    sparkle(c, x, y, 9, "#fffcee");
+    if (i === s.room.key) oval(x, y, 24, 24, null, honey, 2.3);
   });
+  for (const v of hazards(s.room, s.t)) danger(c, v, t);
   const dist = Math.hypot(a.x - b.x, a.y - b.y);
-  const separate = clamp(1 - dist / 38, 0, 1) * 18;
+  const apart = clamp(1 - dist / 54, 0, 1) * 23;
   const pos = s.players.map((p, i) => ({
-    x: p.x + (i ? separate : -separate),
-    y: p.y - 17,
+    x: p.x + (i ? apart : -apart),
+    y: p.y - 21,
   }));
   thread(c, pos[0], pos[1], t, min(1, dist / THREAD));
   s.players.forEach((p, i) => {
-    const x = pos[i].x,
+    const { x } = pos[i],
       y = p.y;
-    if (p.floor >= 0) oval(x, y - 2, 18, 4, "#2010387d");
-    friend(c, x, y - 1, 36, i, t, p.face, min(abs(p.vx) / 215, 1), p.floor < 0);
-    if (hanging(p, s.players[1 - i])) {
-      const d = y - 81;
-      line(honey, 3, x - 8, d + 6, x, d - 2, x + 8, d + 6);
-    }
+    if (p.floor >= 0) oval(x, y - 2, 21, 5, "#1c0b2a8e");
+    glow(x, y - 28, 45, characters[players[i].pick].color + "52");
+    friend(
+      c,
+      x,
+      y - 1,
+      44,
+      players[i].pick,
+      t + i,
+      p.face,
+      min(abs(p.vx) / 210, 1),
+      p.floor < 0,
+      s.won || clock - emotes[i]?.at < 1.2,
+    );
+    if (hanging(p, s.players[1 - i]))
+      line(honey, 4, x - 9, y + 23, x, y + 13, x + 9, y + 23);
   });
   for (const e of fx) {
-    const u = (t - e.t) / 0.66;
+    const u = (clock - e.t) / 0.66;
     c.globalAlpha = clamp(1 - u, 0, 1);
-    for (let n = 0; n < 12; n++) {
-      const r = 18 + u * (27 + n * 4);
+    for (let i = 0; i < 13; i++) {
+      const r = 16 + u * (33 + i * 5);
       sparkle(
         c,
-        e.x + sin(n * 7) * r,
-        e.y + cos(n * 7) * r + u * u * 21,
-        5,
-        e.type === "rescue" ? aqua : honey,
+        e.x + cos(i * 7) * r,
+        e.y + sin(i * 7) * r + u * u * 38,
+        5 * (1 - u),
+        i % 2 ? honey : "#fff",
       );
     }
   }
   c.restore();
+  labels(c, s, players, pos, emotes, clock, x0, y0, z, w, h, low);
 }

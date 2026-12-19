@@ -1,6 +1,16 @@
+import { crossing, expand } from "../games/just-us/trail.js";
+import { names, profile, reaction } from "../games/just-us/players.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { start, step, THREAD, hanging } from "../games/just-us/journey.js";
+import {
+  start,
+  step,
+  THREAD,
+  hanging,
+  widthOf,
+  hazards,
+  solid,
+} from "../games/just-us/journey.js";
 import { parseInvite } from "../games/just-us/duet.js";
 import { token } from "../games/shared/rooms.js";
 import { seal, unseal, openLevels } from "../games/just-us/vault.js";
@@ -165,4 +175,102 @@ test("Password wrapping uses new randomness each time. A wrong password and dama
       pack,
     ),
   );
+});
+
+test("Both players can pick the same character without confusing their controls", () => {
+  const pair = [profile({ pick: 3 }, 0), profile({ pick: 3 }, 1)];
+  assert.deepEqual(names(pair), ["Plum 1", "Plum 2"]);
+  pair[1] = profile({ pick: 3, name: "  <Rio>    Blue   " }, 1);
+  assert.deepEqual(names(pair), ["Plum", "Rio Blue"]);
+  assert.deepEqual(profile({ pick: "3", name: {} }, 1), { pick: 1, name: "" });
+  assert.equal(
+    profile({ pick: 2, name: "123456789012345" }, 0).name,
+    "12345678901234",
+  );
+  for (const code of [0, 1, 2, 3, 4, 5, 6, 7]) assert(reaction(code));
+  for (const code of [8, -1, 0.5, "5", null]) assert(!reaction(code));
+});
+
+test("Crossings carry their own story and require both travelers at the far end", () => {
+  const chapter = expand(
+    {
+      ...fixture().room,
+      name: "A walk",
+      ending: "Home",
+      route: [
+        ["steps", "thorns", "Halfway there."],
+        ["crossingIce", "tower", "Last stop."],
+      ],
+    },
+    7,
+  );
+  assert.deepEqual(
+    chapter.map((r) => r.part),
+    [0, 1, 2],
+  );
+  assert(chapter.every((r) => r.parts === 3 && r.name === "A walk"));
+  assert.equal(chapter[1].line, "Halfway there.");
+  assert.equal(chapter[2].stars.length, 3);
+  const s = start(chapter[1]);
+  const goal = widthOf(s.room) - 138;
+  assert(goal > 920);
+  const last = s.tiles.at(-1);
+  for (const [i, p] of s.players.entries())
+    Object.assign(p, { x: goal + 20 - i * 60, y: last.y, floor: last.id });
+  step(s);
+  assert(!s.won);
+  s.players[1].x = goal + 55;
+  step(s);
+  assert(s.won);
+});
+
+test("A thorn collision resets the crossing together and keeps the stars", () => {
+  const s = start(crossing(["thorns", "steps"], 0));
+  s.gems = 1;
+  const hazard = s.room.hazards[0];
+  for (const [i, p] of s.players.entries())
+    Object.assign(p, { floor: 1, x: hazard.x - 95 * i, y: hazard.y });
+  step(s);
+  assert(s.events.some((e) => e.type === "thorn"));
+  assert(s.reset > 0);
+  run(s, 110);
+  assert.equal(s.drops, 1);
+  assert.equal(s.gems, 1);
+  assert(s.players.every((p) => p.floor === 0));
+});
+
+test("Moving sparks have a clear window to run underneath and a dangerous low point", () => {
+  const room = crossing(["wisps", "steps"], 5);
+  const { x, y } = room.hazards[0];
+  const rate = 1.72 + room.difficulty * 0.12;
+  for (const [angle, contact] of [
+    [Math.PI / 2, false],
+    [(3 * Math.PI) / 2, true],
+  ]) {
+    const s = start(room);
+    s.t = (((angle - x) % (Math.PI * 2)) + Math.PI * 2) / rate;
+    assert.equal(hazards(room, s.t)[0].x, x);
+    for (const [i, p] of s.players.entries())
+      Object.assign(p, { floor: 1, x: x - 90 * i, y });
+    step(s);
+    assert.equal(s.reset > 0, contact);
+  }
+});
+
+test("Ice breaks and re-forms, but waiting on it in Play both suspends the timer", () => {
+  for (const solo of [true, false]) {
+    const s = start(crossing(["ice", "steps"], 8));
+    Object.assign(s.players[0], { floor: 1, x: 320, y: 268 });
+    s.players[1].x = 150;
+    if (solo) {
+      for (let i = 0; i < 230; i++) step(s, [], 1);
+      assert(solid(s, s.tiles[1]));
+    }
+    for (let i = 0; i < 110; i++) step(s, [], solo ? 0 : -1);
+    assert(!solid(s, s.tiles[1]));
+    assert(s.events.some((e) => e.type === "shatter"));
+    run(s, 310);
+    assert(solid(s, s.tiles[1]));
+    assert.equal(s.drops, 0);
+  }
 });

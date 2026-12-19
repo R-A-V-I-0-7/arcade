@@ -35,11 +35,13 @@ With the arcade running on port 8000 and Playwright and Chromium installed, run 
 
 ## Just Us
 
-[Two Hearts, One Controller](games/just-us/) is a cooperative platformer for two players. Guide Rose and Mint to the same arch in nine chapters. A player standing on solid ground anchors the thread. Press Jump while dangling to climb back up.
+[Two Hearts, One Controller](games/just-us/) follows two travelers on a journey to relight a lighthouse. Each player picks a bunny, kitten, bear or fox and can enter a nickname. The nine chapters have 57 crossings and 171 stars. Meet at a lantern to save your progress through the chapter. A fall returns both players to the start of that crossing with collected stars intact. Reach the heart arch together to finish a chapter. The pause menu lets you retry one crossing or restart the chapter.
 
-On one screen, use A/D/W and the arrow keys, or both sets of touch buttons. Tilt moves Rose. In Play both, switch with Q or Swap. To play on separate devices, choose Invite my partner and keep the host tab open. Approve the guest when they arrive. Both players can use touch, tilt or either set of keys. As in Going Under, online play uses PeerJS and WebRTC and may be unavailable on restricted networks.
+On one screen, use A/D/W and the arrow keys or both sets of touch buttons. Tilt steers player one. In Play both, switch with Q or Swap. Ice holds under the waiting traveler in this mode. A player standing on solid ground anchors the thread. Press Jump while dangling to climb back up. Tap the smile beside your name or press 1–8 to react. Hold Shift for player two on a shared keyboard.
 
-The setup pass stays outside this repository. It grants access to the encrypted chapter pack. Keep it private and use it again to recover access or set up a new browser. The password wraps the chapter key locally with Web Crypto (PBKDF2-SHA256 and AES-GCM). Reloading, locking or leaving the tab idle for 15 minutes ends the session. The guest receives the active chapter and game state. Game progress lasts for the session.
+On separate devices, choose Invite my partner and keep the host tab open. Approve the guest when they arrive. Pick your travelers independently, then both press Ready. Both players can use touch, tilt or either set of keys. As in Going Under, online play uses PeerJS and WebRTC and may be unavailable on restricted networks.
+
+The setup pass stays outside this repository. It grants access to the encrypted chapter pack. Keep it private and use it again to recover access or set up a new browser. The password wraps the chapter key locally with Web Crypto (PBKDF2-SHA256 and AES-GCM). Reloading, locking or leaving the tab idle for 15 minutes ends the session. The guest receives the active crossing and game state. Players share their chosen names, characters and reactions during play. Names and progress are kept in memory for the session.
 
 This is a browser-only lock for a game. Anyone with a copy of the setup pass can create a local password. Keep personal content out of the app. A new account system would need server-side access checks.
 

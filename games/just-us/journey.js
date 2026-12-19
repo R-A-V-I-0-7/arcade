@@ -6,6 +6,20 @@ export const DT = 1 / 120,
 const { min, max, abs, hypot, sin } = Math;
 export const clamp = (v, a, b) => min(b, max(a, v));
 export const neutral = () => ({ axis: 0, jump: false });
+export const widthOf = (room) => {
+  const [x, , w] = room.tiles.at(-1);
+  return x + w;
+};
+export function hazards(room, t) {
+  return (room.hazards || []).map(({ x, y, kind }) => ({
+    x,
+    kind,
+    y:
+      kind === "wisp"
+        ? y - 89 - 78 * Math.sin(t * (1.72 + room.difficulty * 0.12) + x)
+        : y - 11,
+  }));
+}
 export function islands(room, t) {
   return room.tiles.map(([x, y, w, type, range = 0, rate = 1], id) => {
     const dx = range * sin(t * rate);
@@ -24,6 +38,7 @@ export function start(room) {
     room,
     t: 0,
     tiles,
+    ice: {},
     lit: !room.pads && room.key === undefined,
     pressed: [],
     gems: 0,
@@ -46,7 +61,47 @@ export function start(room) {
   };
 }
 const supports = (p, t) => p.x >= t.x - 6 && p.x <= t.x + t.w + 6;
-const active = (s, t) => t.type !== "bridge" || s.lit;
+export const solid = (s, t) =>
+  (t.type !== "bridge" || s.lit) && !s.ice[t.id]?.gone;
+function chill(s, soloSlot) {
+  for (const tile of s.tiles) {
+    if (tile.type !== "ice") continue;
+    const state = s.ice[tile.id];
+    // Swapping control in Play both should never strand the waiting traveler.
+    if (
+      soloSlot >= 0 &&
+      state &&
+      !state.gone &&
+      s.players[1 - soloSlot]?.floor === tile.id
+    ) {
+      state.at += DT;
+      continue;
+    }
+    if (!state) {
+      if (s.players.some((p) => p.floor === tile.id))
+        s.ice[tile.id] = { at: s.t + 1.5 - 0.082 * (s.room.difficulty || 0) };
+    } else if (s.t >= state.at) {
+      if (state.gone) delete s.ice[tile.id];
+      else {
+        s.ice[tile.id] = { gone: true, at: s.t + 2.45 };
+        for (const p of s.players) if (p.floor === tile.id) p.floor = -1;
+        emit(s, "shatter", { x: tile.x + tile.w * 0.5, y: tile.y });
+      }
+    }
+  }
+}
+function hit(s) {
+  for (const hazard of hazards(s.room, s.t)) {
+    for (const p of s.players) {
+      if (p.climb) continue;
+      const dx = abs(p.x - hazard.x),
+        dy = abs(p.y - 20 - hazard.y);
+      if (hazard.kind === "thorn" ? dx < 34 && dy < 27 : dx < 22 && dy < 31)
+        return hazard;
+    }
+  }
+}
+
 function emit(s, type, p) {
   s.events.push({ type, x: p.x, y: p.y });
 }
@@ -100,7 +155,7 @@ function integrate(s, i, input, prev) {
   p.coyote = max(0, p.coyote - DT);
   if (abs(dir) > 0.12) p.face = Math.sign(dir);
   p.vx += (dir * 242 - p.vx) * (1 - Math.exp(-DT * (p.floor >= 0 ? 26 : 13)));
-  p.x = clamp(p.x + DT * p.vx, 15, WIDTH - 15);
+  p.x = clamp(p.x + DT * p.vx, 15, widthOf(s.room) - 15);
   if (p.floor >= 0 && !supports(p, s.tiles[p.floor])) p.floor = -1;
   if (p.floor >= 0) return;
   const y = p.y;
@@ -109,7 +164,7 @@ function integrate(s, i, input, prev) {
   p.boost = max(0, p.boost - DT);
   for (const h of s.tiles) {
     if (
-      !active(s, h) ||
+      !solid(s, h) ||
       !supports(p, h) ||
       y > prev[h.id].y + 0.1 ||
       p.y < h.y ||
@@ -153,7 +208,7 @@ function constrain(s, previous) {
     [a, share],
     [b, share - 1],
   ]) {
-    p.x = clamp(p.x + f * nx * (d - THREAD), 15, WIDTH - 15);
+    p.x = clamp(p.x + f * nx * (d - THREAD), 15, widthOf(s.room) - 15);
     p.vx += f * nx * away;
     if (p.floor < 0) {
       p.y += f * ny * (d - THREAD);
@@ -161,7 +216,7 @@ function constrain(s, previous) {
     } else if (!supports(p, s.tiles[p.floor])) p.floor = -1;
   }
 }
-export function step(s, input = []) {
+export function step(s, input = [], soloSlot = -1) {
   if (s.won) return;
   s.t += DT;
   if (s.reset > 0) {
@@ -176,6 +231,14 @@ export function step(s, input = []) {
   s.tiles = islands(s.room, s.t);
   for (let i = 0; i < 2; i++) integrate(s, i, input[i], prev);
   constrain(s, px);
+  chill(s, soloSlot);
+  const contact = hit(s);
+  if (contact) {
+    s.drops++;
+    s.reset = 0.78;
+    emit(s, contact.kind, contact);
+    return;
+  }
   if (
     s.players.every((p) => p.floor < 0) &&
     s.players.some((p) => p.y > 578 && !p.climb)
@@ -211,7 +274,9 @@ export function step(s, input = []) {
   }
   if (
     s.lit &&
-    s.players.every((p) => p.floor === s.tiles.length - 1 && p.x >= 782)
+    s.players.every(
+      (p) => p.floor === s.tiles.length - 1 && p.x >= widthOf(s.room) - 138,
+    )
   ) {
     s.won = true;
     emit(s, "win", s.players[0]);
