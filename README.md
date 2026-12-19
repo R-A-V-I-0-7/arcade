@@ -19,6 +19,16 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
 - [ECHO](games/echo/index.html) — Navigate a fading maze with sonar. Move with arrows, WASD or touch. Press Space or tap the sonar control. Browser Back returns to the arcade.
 
+## Just Us
+
+[Two Hearts, One Controller](games/just-us/) is a cooperative platformer for two players. Guide Rose and Mint to the same arch in nine chapters. A player standing on solid ground anchors the thread. Press Jump while dangling to climb back up.
+
+On one screen, use A/D/W and the arrow keys, or both sets of touch buttons. Tilt moves Rose. In Play both, switch with Q or Swap. To play on separate devices, choose Invite my partner and keep the host tab open. Approve the guest when they arrive. Both players can use touch, tilt or either set of keys. As in Going Under, online play uses PeerJS and WebRTC and may be unavailable on restricted networks.
+
+The setup pass stays outside this repository. It grants access to the encrypted chapter pack. Keep it private and use it again to recover access or set up a new browser. The password wraps the chapter key locally with Web Crypto (PBKDF2-SHA256 and AES-GCM). Reloading, locking or leaving the tab idle for 15 minutes ends the session. The guest receives the active chapter and game state. Game progress lasts for the session.
+
+This is a browser-only lock for a game. Anyone with a copy of the setup pass can create a local password. Keep personal content out of the app. A new account system would need server-side access checks.
+
 ## Going Under
 
 Choose Create room, pick a crab and share the link or six-character room code with friends. Anyone with the code can join between rounds. Keep the host tab open. The host can start with two players, add bots, pause for everyone and call a rematch. Leaving as host closes the room. Practice starts a local game against three bots without contacting the room service.

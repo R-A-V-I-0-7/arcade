@@ -228,3 +228,25 @@ small b {
     height: auto;
   }
 }
+
+#private {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  color: #ffc4d8;
+  font-size: 14px;
+  letter-spacing: 0;
+  border-color: #ffb4cf55;
+  background: #40224366;
+}
+#private svg {
+  width: 20px;
+  color: inherit;
+}
+#private:hover,
+#private:focus-visible {
+  border-color: #ffb4cf;
+  transform: translateY(-2px);
+}
