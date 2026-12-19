@@ -1,5 +1,4 @@
 import { guideMarkup } from "../shared/guides.js";
-import { addExit } from "../shared/exit.js";
 import {
   $,
   read,
@@ -10,9 +9,9 @@ import {
 import { connect, token, send, validCode } from "../shared/rooms.js";
 import { member, clean, Match, Replica } from "./match.js";
 import { SLAP, HOP, END, actions } from "./island.js";
-import { crab, skins } from "./crabs.js";
-import { paint, effects } from "./arena.js";
-import { poster } from "./sea.js";
+import { crab, skins } from "./crabs.js?reef=1";
+import { paint, effects } from "./arena.js?reef=1";
+import { glints } from "./sea.js?reef=1";
 import { controller } from "./input.js";
 
 const stage = screenCanvas($("world")),
@@ -82,7 +81,6 @@ function panel(title, body, options = [], cancel, eyebrow = "Going Under") {
     b.onclick = action;
     modal.append(b);
   }
-  addExit(modal);
   modal.oncancel = (e) => {
     e.preventDefault();
     cancel?.();
@@ -93,6 +91,7 @@ function panel(title, body, options = [], cancel, eyebrow = "Going Under") {
 function home() {
   attempt++;
   mode = "home";
+  document.body.classList.remove("at-sea");
   close();
   input.clear();
   if (link?.open) send(link, { type: "leave" });
@@ -140,8 +139,8 @@ function preview(canvas, skin, large = false) {
   crab(
     c,
     canvas.width / 2,
-    canvas.height * 0.93,
-    canvas.width * (large ? 0.248 : 0.348),
+    canvas.height * (large ? 0.918 : 0.82),
+    canvas.width * (large ? 0.242 : 0.319),
     skin,
     0.25,
   );
@@ -281,6 +280,7 @@ function receive(m) {
 function refresh(next, frozen) {
   const start = next === "play" && mode !== "play";
   mode = next;
+  document.body.classList.toggle("at-sea", mode === "play");
   paused = frozen;
   $("home").hidden = true;
   $("hud").hidden = $("menu").hidden = mode !== "play";
@@ -414,7 +414,9 @@ function menu() {
   panel(
     host ? "Paused" : "Match menu",
     host
-      ? "<p>The island is paused for everyone.</p>"
+      ? online
+        ? "<p>The island is paused for everyone.</p>"
+        : "<p>Practice is paused.</p>"
       : "<p>The round keeps going while you are here.</p>",
     [
       ["Resume", resume, "primary"],
@@ -426,7 +428,14 @@ function menu() {
             menu();
           }),
       ],
-      [host && online ? "End room for everyone" : "Leave game", home],
+      [
+        !online
+          ? "End practice"
+          : host
+            ? "End room for everyone"
+            : "Leave room",
+        home,
+      ],
     ],
     resume,
   );
@@ -509,6 +518,7 @@ function hud(s) {
       (danger.at - s.t).toFixed(1) +
       "s"
     : "";
+  $("warn").classList.toggle("danger", !!danger || !!p.wet);
   text(
     "warn",
     warning ||
@@ -574,7 +584,10 @@ function frame(now) {
       paint(c, w, h, s, team, myId, clock, fx, reduced);
       hud(s);
     }
-  } else poster(c, w, h, reduced ? 0 : clock);
+  } else {
+    c.clearRect(0, 0, w, h);
+    if (!reduced && !modal.open) glints(c, w, h, clock, true);
+  }
   requestAnimationFrame(frame);
 }
 const invited = location.hash.slice(1).toUpperCase();

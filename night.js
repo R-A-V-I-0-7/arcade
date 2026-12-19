@@ -1,4 +1,3 @@
-import { poster } from "./games/going-under/sea.js";
 import { city } from "./games/purradox/art.js";
 import { menu } from "./games/skyrend/paint.js";
 
@@ -27,7 +26,6 @@ const observer = new IntersectionObserver((entries) => {
   refresh();
 });
 for (const [id, paint] of [
-  ["under", poster],
   ["purradox", city],
   ["skyrend", menu],
 ]) {

@@ -1,123 +1,37 @@
 import { draw } from "../shared/arc.js";
-import { crab, skins, star } from "./crabs.js";
-import { sea, palm } from "./sea.js";
+import { crab, skins, star } from "./crabs.js?reef=1";
+import { ground } from "./reef.js?reef=1";
+import { sea } from "./sea.js?reef=1";
 import { clamp, SLAP } from "./island.js";
 const { cos, sin, PI, min, max, abs } = Math;
 const stroke = "#053954";
-function hex(c, x, y, r, color, border, width) {
-  c.beginPath();
-  for (let i = 0; i < 6; i++)
-    c.lineTo(x + sin((PI * i) / 3) * r, y + cos((PI * i) / 3) * r);
-  c.closePath();
-  c.fillStyle = color;
-  c.fill();
-  if (border) {
-    c.strokeStyle = border;
-    c.lineWidth = width;
-    c.stroke();
+
+// Keep the surviving island in view. Each submerged tile loses its camera
+// influence over six seconds so the view eases in without a sudden zoom.
+export function view(w, h, tiles, t) {
+  const tall = h > w * 1.1,
+    short = h < 550 && !tall;
+  const aspect = tall ? 0.956 : 0.8;
+  const top = short ? 56 : tall ? 112 : 105;
+  const bottom = short
+    ? 21
+    : tall
+      ? min(182, max(162, h * 0.23))
+      : min(96, h * 0.13);
+  const height = h - top - bottom;
+  let rx = 4.15,
+    ry = 3.25;
+  for (const tile of tiles) {
+    const linger = clamp(1 + (tile.end - t) / 6, 0, 1);
+    rx = max(rx, (abs(tile.x) + 1.51) * linger);
+    ry = max(ry, ((abs(tile.y) + 1.09) * aspect + 0.67) * linger);
   }
+  const limit = min(w / (2 * rx), height / (2 * ry));
+  return { cx: w / 2, cy: top + height * 0.51, scale: max(1, limit), aspect };
 }
-const aspect = 0.805;
-function ground(c, tiles, t, clock) {
-  const { oval, grad, line, poly } = draw(c);
-  c.save();
-  c.scale(1, aspect);
-  for (const d of [1.41, 1.24, 1.15]) {
-    for (const h of tiles)
-      if (h.end > t)
-        hex(
-          c,
-          h.x,
-          h.y + 0.24,
-          d + 0.034 * cos(clock * 3 + h.style * 23),
-          d === 1.41 ? "#56efe3" : d === 1.24 ? "#ecfff5" : "#008f9b",
-        );
-  }
-  for (const h of tiles) {
-    const { x, y, style, end, layer } = h;
-    if (t >= end) continue;
-    const danger = end - t < 3.2;
-    const grass = layer < 3 || (layer === 3 && style > 0.59);
-    const sinking = danger ? max(0, 1 - (end - t) * 2.1) * 0.34 : 0;
-    c.save();
-    c.translate(x, y + sinking);
-    hex(c, 0, 0.31, 1.015, "#b15e3f");
-    hex(c, 0, 0.19, 1.013, grass ? "#b8873e" : "#e7a24e");
-    hex(c, 0, 0.105, 1.009, grass ? "#51a436" : "#f6b748");
-    const col = danger
-      ? cos(t * 13) > 0
-        ? "#ff8558"
-        : "#ffb468"
-      : grass
-        ? ["#a6e147", "#9bdd43", "#aee850"][Math.floor(style * 3)]
-        : "#ffe689";
-    hex(
-      c,
-      0,
-      0,
-      1.008,
-      col,
-      danger ? "#b7423a" : grass ? "#83c740" : "#f6c662",
-      danger ? 0.06 : 0.022,
-    );
-    if (danger) {
-      line(
-        "#a8432e",
-        0.083,
-        -0.46,
-        -0.74,
-        -0.03,
-        -0.25,
-        -0.22,
-        0.05,
-        0.22,
-        0.29,
-        0.11,
-        0.86,
-      );
-      line("#a8432e", 0.064, -0.18, 0.06, 0.24, 0, 0.56, -0.36);
-    } else {
-      for (let j = 1; j <= 4; j++) {
-        const xx = cos(style * 64 + j * 5) * 0.54,
-          yy = sin(style * 25 + j * 8) * 0.53;
-        if (grass && j < 3)
-          poly(
-            "#66b843aa",
-            xx - 0.11,
-            yy - 0.07,
-            xx,
-            yy,
-            xx + 0.071,
-            yy - 0.12,
-            xx + 0.055,
-            yy + 0.05,
-            xx - 0.027,
-            yy + 0.058,
-          );
-        else oval(xx, yy, 0.055, 0.037, grass ? "#eeffd390" : "#dc925784");
-      }
-      if (grass && style > 0.77) {
-        for (let j = 0; j < 5; j++)
-          oval(
-            0.42 + 0.09 * cos(j * 1.257),
-            0.19 + 0.092 * sin(j * 1.257),
-            0.065,
-            0.066,
-            "#ffffeb",
-          );
-        oval(0.42, 0.19, 0.058, 0.068, "#ff9820");
-      }
-    }
-    c.restore();
-  }
-  c.restore();
-  for (const h of tiles)
-    if (h.layer === 4 && h.end - t > 3.2 && h.style > 0.6 && h.y < 0.1) {
-      palm(c, h.x, h.y * aspect, 0.76, h.x < 0 ? 1 : -1);
-    }
-}
-function prize(c, p, t) {
-  const { oval, line, poly, glow } = draw(c);
+
+function prize(c, p, t, aspect) {
+  const { oval, line, poly, glow, grad } = draw(c);
   c.save();
   c.translate(p.x, p.y * aspect);
   oval(0, 0.14, 0.4, 0.15, "#49471144");
@@ -125,7 +39,19 @@ function prize(c, p, t) {
   const shield = p.item === "shield",
     col = shield ? "#00bdde" : "#fe6431";
   glow(0, 0, 0.96, "#ffff7e99");
-  oval(0, 0, 0.47, 0.47, col, "#fffdee", 0.063);
+  oval(0, 0.065, 0.504, 0.514, shield ? "#074671" : "#91243a");
+  oval(
+    0,
+    0,
+    0.49,
+    0.49,
+    shield
+      ? grad(-0.49, 0.98, "#83ffff", "#11c6ed", "#0960d7")
+      : grad(-0.49, 0.98, "#ffda37", "#fe7626", "#f43139"),
+    "#fffdee",
+    0.063,
+  );
+  star(c, 0.376, -0.336, 0.088 + 0.046 * sin(t * 5), "white", 4);
   if (shield) {
     poly(
       "white",
@@ -184,29 +110,24 @@ export function effects(event, fx, clock) {
     x,
     y,
     at: clock,
+    type,
     col,
     r: event.reach || (type === "splash" ? 1.22 : 0.65),
     splash: type === "splash",
   });
 }
 export function paint(c, w, h, s, team, id, clock, fx, reduced) {
-  const t = s.t,
-    wide = h < 550 && w > h;
-  const top = wide ? 47 : min(h * 0.22, 173),
-    base = wide ? 12 : min(h * 0.212, 170);
-  const height = h - top - base;
-  const scale =
-    min(w / 17.1, height / 13.55) * (1 + 0.58 * clamp((t - 42) / 96, 0, 1));
-  const cx = w * 0.5,
-    cy = top + height * 0.541;
-  const { oval, line, poly, box, grad } = draw(c);
-  sea(c, w, h, clock, wide ? h * 0.135 : top * 0.92);
+  const t = s.t;
+  const { cx, cy, aspect, scale } = view(w, h, s.tiles, t);
+  const { oval, line, poly, box, grad, glow } = draw(c);
+  if (reduced) clock = 0;
+  sea(c, w, h, clock);
   c.save();
   const risk = s.hazard;
-  const shake = risk?.done && !reduced ? max(0, 0.41 + t * -1 + risk.at) : 0;
+  const shake = risk?.done && !reduced ? max(0, 0.41 + risk.at - t) : 0;
   c.translate(cx + shake * 10 * sin(t * 90), cy + shake * 9 * cos(t * 100));
   c.scale(scale, scale);
-  ground(c, s.tiles, t, clock);
+  ground(c, s.tiles, t, clock, aspect, reduced);
   if (risk) {
     const d = risk.at - t;
     if (risk.type === "eruption")
@@ -215,18 +136,25 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
           y = spot.y * aspect;
         oval(x, y, 1.85, 1.85 * aspect, "#ff243c65", "#ffe4ac", 0.12);
         if (d > 0) {
-          oval(
-            x,
-            y,
-            1.85 * (1 - d / 2),
-            1.85 * (1 - d / 2) * aspect,
-            "#ea154270",
-            "#d82712",
-            0.08,
-          );
+          const radius = 1.85 * clamp(1 - d / 2, 0, 1);
+          oval(x, y, radius, radius * aspect, "#ea154270", "#d82712", 0.08);
           line("#fff3ac", 0.12, x - 0.3, y - 0.3, x + 0.3, y + 0.3);
           line("#fff3ac", 0.12, x - 0.3, y + 0.3, x + 0.3, y - 0.3);
           const a = y - 9 * d * d;
+          glow(x, a, 1.1, "#ff3929d1");
+          poly(
+            grad(a - 2, 2, "#ff652900", "#ff5533", "#ffcb2d"),
+            x - 0.47,
+            a,
+            x - 0.24,
+            a - 1.62,
+            x,
+            a - 0.84,
+            x + 0.22,
+            a - 1.9,
+            x + 0.47,
+            a,
+          );
           oval(x, a, 0.4, 0.43, "#983431", "#ff6d26", 0.12);
           oval(x - 0.05, a - 0.16, 0.28, 0.16, "#ffb41c");
         } else {
@@ -238,24 +166,58 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
         }
       }
     if (risk.type === "wave") {
-      const x = risk.sign * clamp(-d * 21 - 1, -7.9, 10);
-      for (let i = -5; i <= 5; i++) {
-        oval(x, i, 0.93, 0.82, "#09a2e494", "#ecfffa", 0.08);
-        line(
-          "#ecfffa",
-          0.13,
-          x - 0.21 * risk.sign,
-          i - 0.22,
-          x + 0.19 * risk.sign,
-          i,
-          x - 0.21 * risk.sign,
-          i + 0.22,
-        );
+      c.save();
+      c.scale(risk.sign, 1);
+      const waveX = clamp(-d * 22, -7.99, 11);
+      const lip = waveX + 0.15 * sin(clock * 5);
+      const wall = c.createLinearGradient(lip - 2.24, 0, lip + 0.36, 0);
+      wall.addColorStop(0, "#0044bc00");
+      wall.addColorStop(0.52, "#0b85d49a");
+      wall.addColorStop(0.9, "#00e2ffd9");
+      wall.addColorStop(1, "#d8ffffab");
+      c.fillStyle = wall;
+      c.fillRect(lip - 2.24, -7, 2.59, 14);
+      for (let i = -15; i <= 15; i++) {
+        const y = i * 0.433,
+          x = lip + 0.158 * sin(i * 5 + clock * 6);
+        oval(x, y, 0.296, 0.36, "#dffffbd4");
+        oval(x - 0.22, y, 0.327, 0.303, "#66e5fece");
+        oval(x + 0.35, y + 0.13, 0.064, 0.076, "white");
+        if (i % 4 === 0)
+          line(
+            "#ffffff",
+            0.113,
+            x - 0.44,
+            y - 0.22,
+            x - 0.12,
+            y,
+            x - 0.44,
+            y + 0.22,
+          );
       }
+      c.restore();
+    }
+    if (risk.type === "quake") {
+      const radius = d > 0 ? 1 + d * 3 : 1 - d * 13;
+      for (const r of [radius, radius + 0.26])
+        oval(
+          0,
+          0,
+          r,
+          r * aspect,
+          null,
+          d > 0 ? "#d571287b" : "#ffe8adad",
+          0.086,
+        );
     }
   }
-  for (const item of s.loot) prize(c, item, clock);
-  const sorted = s.crabs.filter((p) => !p.out).sort((a, b) => a.y - b.y);
+  for (const item of s.loot) prize(c, item, clock, aspect);
+  // Draw the local player last so a crowded melee cannot hide the controls' target.
+  const sorted = s.crabs
+    .filter((p) => !p.out)
+    .sort((a, b) => Number(a.id === id) - Number(b.id === id) || a.y - b.y);
+  const contact = (p) =>
+    p.y * aspect - (p.air ? max(0, sin((p.air * PI) / 0.49)) * 1.78 : 0);
   for (const p of sorted) {
     const person = team.find((q) => q.id === p.id);
     if (!person) continue;
@@ -263,28 +225,38 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
       me = id === p.id;
     const x = p.x,
       y = p.y * aspect,
-      r = 0.83;
-    const a = y - (p.air ? Math.max(0, sin((p.air * PI) / 0.49)) * 1.78 : 0);
-    oval(
-      x,
-      y,
-      0.71,
-      0.28,
-      "#283e404a",
-      me ? "#ffffff" : "#00000020",
-      me ? 0.092 : 0.03,
-    );
-    if (p.wet > 0) oval(x, y, 0.89, 0.3, "#88fffcad", "#ffed92", 0.1);
-    if (p.safe || p.item === "shield")
+      r = 0.924;
+    const a = contact(p);
+    oval(x + 0.09, y + 0.049, 0.896, 0.31, "#63273747");
+    oval(x, y, 0.697, 0.225, "#482a3945");
+    if (me) {
+      oval(x, y, 1.027, 0.444, null, "#302640a1", 0.169);
+      oval(x, y, 1.027, 0.444, null, "#fffafe", 0.111);
+    }
+    if (p.wet > 0) oval(x, y, 1, 0.41, "#88fffcad", "#ffed92", 0.1);
+    if (p.safe || p.item === "shield") {
+      const bubble = c.createRadialGradient(
+        x,
+        a - 0.65,
+        0.76,
+        x,
+        a - 0.65,
+        1.38,
+      );
+      bubble.addColorStop(0, "#8cffff25");
+      bubble.addColorStop(0.82, "#32d9ff75");
+      bubble.addColorStop(1, "#dbfffeed");
       oval(
         x,
-        a - 0.55,
-        1.18,
-        1.15,
-        "#82edff4a",
-        p.item ? "#09bcec" : "#fffcd5",
-        0.065,
+        a - 0.65,
+        1.39,
+        1.31,
+        bubble,
+        p.item ? "#0288d5" : "#fffbd9",
+        0.061,
       );
+      oval(x - 0.79, a - 1.516, 0.137, 0.083, "#fff");
+    }
     c.save();
     if (p.stun) {
       c.translate(x, a);
@@ -301,41 +273,79 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
       p.face,
       min(1, Math.hypot(p.vx, p.vy) * 0.33),
       max(0, (p.slap - SLAP + 0.26) * 3.846),
+      p.stun > 0,
     );
-    if (p.item === "claw") star(c, x + 0.74, a - 1.05, 0.23, "#ff6c1c");
+    if (p.item === "claw") {
+      for (const dir of [-1, 1]) {
+        glow(x + dir, a - 0.85, 0.621, "#ffbc1cd9");
+        star(c, x + dir, a - 0.85, 0.248, "#fff669", 4);
+      }
+    }
+    if (p.stun > 0)
+      for (let j = 0; j < 3; j++)
+        star(
+          c,
+          x + cos(j * 2.1 + clock * 12) * 0.69,
+          a - 1.32 + 0.17 * sin(j * 2.1 + clock * 12),
+          0.187,
+          "#ffeb49",
+        );
+    if (p.wet > 0) {
+      for (let i = 0; i < 6; i++)
+        oval(
+          x + 0.94 * cos(i * 3.93),
+          y - 0.12 + 0.076 * sin(i),
+          0.225,
+          0.091,
+          i % 2 ? "#aafaff" : "#fff",
+        );
+    }
     c.restore();
   }
+  // Place labels in screen pixels. Prefer the gap above a crab, then
+  // try below it. A rival's name must never cover another crab's face.
   const labels = [];
-  for (const p of [...sorted].sort(
-    (a, b) => Number(b.id === id) - Number(a.id === id),
-  )) {
+  for (const p of sorted.reverse()) {
     const person = team.find((q) => q.id === p.id);
     if (!person) continue;
-    const me = id === p.id,
-      x = p.x,
-      y =
-        p.y * aspect -
-        1.63 -
-        (p.air ? Math.max(0, sin((p.air * PI) / 0.49)) * 1.78 : 0);
+    const me = p.id === id;
     c.save();
-    c.translate(x, y);
     c.scale(1 / scale, 1 / scale);
     const font = clamp(scale * 0.4, 10, 14),
       str = me ? "YOU" : person.name.slice(0, 8);
-    c.font = "900 " + font + "px system-ui";
+    c.font = "900 " + font + "px Reef,system-ui";
     c.textAlign = "center";
     const bw = max(38, c.measureText(str).width + 13);
-    const boxX = x * scale,
-      boxY = y * scale;
-    if (
-      labels.some(
+    const boxX = clamp(p.x * scale, -cx + bw / 2 + 4, w - cx - bw / 2 - 4);
+    const above = (contact(p) - 1.91) * scale;
+    const below = contact(p) * scale + 0.48 * scale + font + 14;
+    const top = h < 550 && w > h ? 53 : 105;
+    const free = (y) =>
+      y - font - 12 + cy > top &&
+      y + cy < h - 6 &&
+      !labels.some(
         (l) =>
-          abs(l.x - boxX) < (l.w + bw) * 0.5 && abs(l.y - boxY) < font + 15,
-      )
-    ) {
+          abs(l.x - boxX) < (l.w + bw) * 0.5 + 3 && abs(l.y - y) < font + 15,
+      ) &&
+      !sorted.some(
+        (q) =>
+          q !== p &&
+          abs(q.x * scale - boxX) < scale * 0.89 + bw / 2 &&
+          y > (contact(q) - 1.58) * scale &&
+          y - font - 12 < contact(q) * scale,
+      );
+    const boxY = free(above)
+      ? above
+      : free(below)
+        ? below
+        : me
+          ? max(top + font + 12 - cy, above)
+          : null;
+    if (boxY === null) {
       c.restore();
       continue;
     }
+    c.translate(boxX, boxY);
     labels.push({ x: boxX, y: boxY, w: bw });
     box(
       -bw / 2,
@@ -343,8 +353,8 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
       bw,
       font + 13,
       7,
-      me ? "#fff8df" : stroke,
-      me ? stroke : skins[person.skin][0],
+      me ? "#ffdf40" : "#052448f5",
+      me ? "#132f55" : skins[person.skin][0],
       1.6,
     );
     c.fillStyle = me ? stroke : "white";
@@ -357,13 +367,36 @@ export function paint(c, w, h, s, team, id, clock, fx, reduced) {
         1.9,
         me ? "#ff5533" : "#ffb830",
       );
-    if (me) poly("#fff9ef", -4, 1, 0, 6, 4, 1);
+    if (me) {
+      if (boxY === below)
+        poly("#ffdf40", -5, -font - 10, 0, -font - 16, 5, -font - 10);
+      else poly("#ffdf40", -5, 1, 0, 6, 5, 1);
+    }
     c.restore();
   }
   for (const e of fx) {
     const u = (clock - e.at) / 0.48;
     if (u < 0 || u > 1) continue;
     c.globalAlpha = 1 - u;
+    if (e.type === "hit") {
+      star(c, e.x, e.y * aspect - 0.51, 1.19 * (1 - u), "#f9582c", 9);
+      star(c, e.x, e.y * aspect - 0.51, 0.87 * (1 - u), "#fffbcf", 9);
+    }
+    if (e.type === "slap") {
+      c.save();
+      c.translate(e.x, e.y * aspect - 0.18);
+      c.scale(1, aspect);
+      c.rotate(u * 2.6);
+      c.strokeStyle = "#ffffda";
+      c.lineWidth = 0.16 * (1 - u);
+      for (let j = 0; j < 3; j++) {
+        c.rotate((PI * 2) / 3);
+        c.beginPath();
+        c.arc(0, 0, e.r * min(1, u * 2 + 0.28), 0.1, 1.71);
+        c.stroke();
+      }
+      c.restore();
+    }
     oval(
       e.x,
       e.y * aspect - 0.18,

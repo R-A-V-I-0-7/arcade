@@ -8,7 +8,7 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 The spotlight cycles through Afterglow, Going Under and Skyrend using the arrow buttons, dots or a swipe. Press / to search the library. Favorites are saved locally. Surprise me draws from the matching games or the full public library if there are no matches. Just Us sits at the bottom, outside the public game list.
 
-During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header or Close game in a menu to return to the arcade. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
+During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header to return to the arcade. Most games also offer Close game in their menus. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
 
 The home page uses locally hosted Outfit and Archivo Black. Their licenses are in assets/.
 
@@ -46,6 +46,10 @@ This is a browser-only lock for a game. Anyone with a copy of the setup pass can
 Choose Create room, pick a crab and share the link or six-character room code with friends. Anyone with the code can join between rounds. Keep the host tab open. The host can start with two players, add bots, pause for everyone and call a rematch. Leaving as host closes the room. Practice starts a local game against three bots without contacting the room service.
 
 Drag anywhere, use tilt or use WASD or arrow keys. Slap (Space) pushes nearby crabs. Jump (Shift or J) dodges waves, quakes and slaps and can save a fall. Cracked tiles disappear in three seconds. Blue shields absorb a hit. Orange bolts boost your next slap. The last crab with lives wins. After three minutes, remaining lives, knockouts and hits determine the winner, with a draw for exact ties.
+
+In Going Under, Back, End practice and Leave room return to the title screen. The × in the header returns to the arcade and stays hidden while a dialog is open.
+
+The arena camera eases in as tiles sink. A gold YOU marker and a white ring identify your crab. The canvas renderer layers moving sea life (sea.js), cached island tiles (reef.js), crabs (crabs.js) and match effects (arena.js) over the lagoon artwork.
 
 The host runs island.js at 60 Hz. match.js accepts input and sends state snapshots and events to guests, who interpolate movement between updates. The host is trusted. The room code grants entry, so use it with friends. There are no accounts or persistent match records. The browser remembers your nickname and crab selection.
 

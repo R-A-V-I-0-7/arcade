@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { view } from "../games/going-under/arena.js";
 import {
   island,
   onLand,
@@ -30,6 +31,33 @@ function start() {
   Object.assign(s.crabs[1], { x: 1, y: 0 });
   return s;
 }
+test("the camera keeps the remaining island in frame and zooms in as it sinks", () => {
+  for (const [w, h] of [
+    [320, 568],
+    [412, 915],
+    [850, 390],
+    [1360, 820],
+  ]) {
+    for (const seed of [1, 8741, 32195]) {
+      const tiles = island(seed);
+      const initial = view(w, h, tiles, 0).scale;
+      let previous = initial;
+      for (let t = 0; t < END; t++) {
+        const { cx, cy, scale, aspect } = view(w, h, tiles, t);
+        assert.ok(scale >= previous);
+        for (const tile of tiles) {
+          if (tile.end <= t) continue;
+          assert.ok((Math.abs(tile.x) + 1) * scale < Math.min(cx, w - cx));
+          assert.ok(
+            (Math.abs(tile.y) + 1) * scale * aspect < Math.min(cy, h - cy),
+          );
+        }
+        previous = scale;
+      }
+      assert.ok(previous > initial);
+    }
+  }
+});
 test("every island spawns 2-8 crabs safely and retains a path inland", () => {
   const seen = new Set();
   for (let seed = 1; seed <= 64; seed++) {

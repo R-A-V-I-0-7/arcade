@@ -24,6 +24,26 @@ const routes = [
 async function checkMenus(page) {
   for (const [route, steps, pause, selector, metric] of routes) {
     await page.goto(new URL("games/" + route, base).href);
+    const under = route === "going-under/";
+    const noExit = async () => {
+      assert.equal(await page.locator("dialog .exit-link").count(), 0);
+      assert.equal(
+        await page.locator("dialog").getByText("Close game").count(),
+        0,
+      );
+    };
+    if (under) {
+      for (const id of ["rules", "create", "join", "practice"]) {
+        await page.click("#" + id);
+        await noExit();
+        await page
+          .getByRole("button", {
+            name: id === "rules" ? "Got it" : "Back",
+            exact: true,
+          })
+          .click();
+      }
+    }
     for (const step of steps) await page.click(step);
     // A visible close icon can still be covered by a canvas in landscape.
     await page.locator("a.arcade-close").click({ trial: true });
@@ -37,7 +57,9 @@ async function checkMenus(page) {
         .first()
         .evaluate((el) => el.value ?? el.textContent);
     const paused = metric && (await read());
+    if (under) await noExit();
     await choose("How to play");
+    if (under) await noExit();
     if (metric) {
       await page.waitForTimeout(1100);
       assert.equal(await read(), paused, route + " advanced during the guide");
@@ -45,7 +67,11 @@ async function checkMenus(page) {
     if (route === "going-under/") await choose("Got it");
     await choose("Resume");
     await page.click(pause);
-    await menu.locator(".exit-link").click();
+    if (under) {
+      await choose("End practice");
+      await page.waitForSelector("#home");
+      await page.click("a.arcade-close");
+    } else await menu.locator(".exit-link").click();
     await page.waitForURL(base.href, { waitUntil: "commit" });
   }
 }
