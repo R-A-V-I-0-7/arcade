@@ -8,13 +8,15 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 The spotlight cycles through Afterglow, Going Under and Skyrend using the arrow buttons, dots or a swipe. Press / to search the library. Favorites are saved locally. Surprise me draws from the matching games or the full public library if there are no matches. Just Us sits at the bottom, outside the public game list.
 
-During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header to return to the arcade. Most games also offer Close game in their menus. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
+On touchscreens, tap Landscape beside the × to enter fullscreen and turn the game sideways. Tap the same button again to exit fullscreen and release the orientation lock. If your browser cannot rotate the screen, turn your phone sideways with auto-rotate enabled. If fullscreen is unavailable, you can keep playing in the browser.
+
+During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header to return to the arcade. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
 
 The home page uses locally hosted Outfit and Archivo Black. Their licenses are in assets/.
 
 ## Browser checks
 
-With the arcade running on port 8000 and Playwright and Chromium installed, run `node checks/navigation.cjs`. It checks the public library, the locked entrance, Infinite mode switching and records, and the pause, help, resume and exit flows in portrait, landscape and desktop layouts. Set `ARCADE_URL` for a different local server or `CHROMIUM_PATH` for an existing Chromium executable. The usual `npm test` suite needs no browser.
+With the arcade running on port 8000 and Playwright and Chromium installed, run `node checks/navigation.cjs`. It checks the public library, the locked entrance, fullscreen on touch devices, Infinite mode switching and records, and the pause, help, resume, next vault and exit flows across portrait, landscape and desktop layouts. Set `ARCADE_URL` for a different local server or `CHROMIUM_PATH` for an existing Chromium executable. The usual `npm test` suite needs no browser.
 
 ## Games
 

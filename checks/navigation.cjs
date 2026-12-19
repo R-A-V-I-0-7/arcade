@@ -21,21 +21,34 @@ const routes = [
   ["skyrend/", ["#launch"], "#pause", "dialog"],
   ["afterglow/", ["#start"], "#pause", "dialog", "#time"],
 ];
+async function noExit(page) {
+  assert.equal(await page.locator(".exit-link").count(), 0);
+  assert.equal(await page.getByText("Close game", { exact: true }).count(), 0);
+}
+async function checkDisplay(page) {
+  const toggle = page.locator("#landscape");
+  if (!(await page.evaluate(() => navigator.maxTouchPoints))) {
+    assert.equal(await toggle.count(), 0);
+    return;
+  }
+  await toggle.tap();
+  await page.waitForFunction(
+    () => document.fullscreenElement === document.documentElement,
+  );
+  await page.waitForSelector('#landscape[aria-pressed="true"]');
+  await toggle.tap();
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await page.waitForSelector('#landscape[aria-pressed="false"]');
+}
 async function checkMenus(page) {
   for (const [route, steps, pause, selector, metric] of routes) {
     await page.goto(new URL("games/" + route, base).href);
     const under = route === "going-under/";
-    const noExit = async () => {
-      assert.equal(await page.locator("dialog .exit-link").count(), 0);
-      assert.equal(
-        await page.locator("dialog").getByText("Close game").count(),
-        0,
-      );
-    };
+    await checkDisplay(page);
     if (under) {
       for (const id of ["rules", "create", "join", "practice"]) {
         await page.click("#" + id);
-        await noExit();
+        await noExit(page);
         await page
           .getByRole("button", {
             name: id === "rules" ? "Got it" : "Back",
@@ -47,6 +60,8 @@ async function checkMenus(page) {
     for (const step of steps) await page.click(step);
     // A visible close icon can still be covered by a canvas in landscape.
     await page.locator("a.arcade-close").click({ trial: true });
+    if (await page.locator("#landscape").count())
+      await page.locator("#landscape").tap({ trial: true });
     await page.click(pause);
     const menu = page.locator(selector);
     const choose = (name) =>
@@ -57,21 +72,30 @@ async function checkMenus(page) {
         .first()
         .evaluate((el) => el.value ?? el.textContent);
     const paused = metric && (await read());
-    if (under) await noExit();
+    await noExit(page);
     await choose("How to play");
-    if (under) await noExit();
+    await noExit(page);
     if (metric) {
       await page.waitForTimeout(1100);
       assert.equal(await read(), paused, route + " advanced during the guide");
     }
     if (route === "going-under/") await choose("Got it");
     await choose("Resume");
-    await page.click(pause);
     if (under) {
+      await page.click(pause);
       await choose("End practice");
       await page.waitForSelector("#home");
-      await page.click("a.arcade-close");
-    } else await menu.locator(".exit-link").click();
+    }
+    if (route === "purradox/") {
+      // Record the first double, open the gate, then finish the vault.
+      await page.click("#undo");
+      for (const key of "wwaaarwwwwwwddwwaa") await page.keyboard.press(key);
+      await menu.getByRole("button", { name: "Next vault" }).waitFor();
+      await noExit(page);
+      await choose("Main menu");
+      await page.waitForSelector("#home");
+    }
+    await page.click("a.arcade-close");
     await page.waitForURL(base.href, { waitUntil: "commit" });
   }
 }
@@ -140,6 +164,7 @@ async function checkShelf(page) {
   await page.click("#private");
   await page.waitForSelector("#options .helper");
   assert(await page.isHidden("#hud"));
+  await checkDisplay(page);
   await page.click("a.arcade-close");
   await page.waitForURL(base.href, { waitUntil: "commit" });
 }

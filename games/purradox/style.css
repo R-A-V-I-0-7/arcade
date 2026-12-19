@@ -253,3 +253,10 @@ h1 span {
     left: max(1.5vw, env(safe-area-inset-left));
   }
 }
+
+/* Give the board the entire left side when the phone is sideways. */
+@media (orientation: landscape) and (max-height: 580px) {
+  body:has(#hud:not([hidden])) nav:has(#landscape) {
+    left: 51%;
+  }
+}

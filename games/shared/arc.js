@@ -1,4 +1,3 @@
-import { addExit } from "./exit.js";
 import { tilt } from "./tilt.js?v=4";
 export const $ = (id) => document.getElementById(id),
   clamp = (n, min, max) => Math.max(min, Math.min(n, max));
@@ -155,7 +154,6 @@ export function panel(eyebrow, title, body, actions, cancel) {
     };
     el.append(btn);
   }
-  addExit(el);
   el.oncancel = (e) => {
     e.preventDefault();
     if (cancel) {

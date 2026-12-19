@@ -5,7 +5,7 @@ import {
   save,
   soundscape,
   screenCanvas,
-} from "../shared/arc.js?menu=1";
+} from "../shared/arc.js?view=1";
 import { connect, token, send, validCode } from "../shared/rooms.js";
 import { member, clean, Match, Replica } from "./match.js";
 import { SLAP, HOP, END, actions } from "./island.js";

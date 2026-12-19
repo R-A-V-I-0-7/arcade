@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ECHO · The Dark Listens</title>
-<link rel="stylesheet" href="../shared/exit.css">
+<link rel="stylesheet" href="../shared/exit.css?view=1">
+<script type="module" src="../shared/landscape.js"></script>
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#010610;color:#e5ffff;font-family:Arial,sans-serif;overflow:hidden}
@@ -44,9 +45,13 @@ a.arcade-close{position:fixed;z-index:4;top:max(env(safe-area-inset-top),3.8vh);
 #overlay{overflow-y:auto;justify-content:safe center;overscroll-behavior:contain}
 #overlay,#overlay *{touch-action:pan-y pinch-zoom;flex-shrink:0}
 #overlay .secondary{padding-block:11px}
-#overlay a.exit-link{margin-top:0}
 @media(max-width:455px){#status{font-size:10px;letter-spacing:0}nav{gap:4px}nav button{height:35px;width:35px}#brand,#status{left:calc(4vw + 42px);height:36px}#brand{font-size:0}nav{height:36px}}
 @media(max-width:405px){#status{max-width:86px;line-height:1.35}nav #full{display:none}}
+.screen-tools{position:fixed;z-index:4;top:max(env(safe-area-inset-top),3.8vh);left:4vw}
+.screen-tools a.arcade-close{position:static}
+.screen-tools ~ #status{left:calc(4vw + 86px)}
+.screen-tools ~ #brand{display:none}
+@media(max-width:395px){.screen-tools ~ #status{max-width:84px}}
 </style>
 <canvas id="view"></canvas><a href="../../" class="arcade-close" aria-label="Close game" title="Close game and return to arcade"></a>
 <div id="brand"><svg viewBox="0 0 36 36"><path d="M2 16v4m5-9v14m5-20v26m6-21v16m6-19v22m5-16v10m5-7v4"/></svg>Sonar online</div>
@@ -59,7 +64,7 @@ a.arcade-close{position:fixed;z-index:4;top:max(env(safe-area-inset-top),3.8vh);
 <div id="hint" hidden></div>
 <div id="stick" hidden><div id="knob"></div></div>
 <button id="pulse" hidden aria-label="Sonar pulse"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="9"/><circle cx="18" cy="18" r="3" fill="currentColor"/></svg></button>
-<section id="overlay" role="dialog" aria-labelledby="heading" hidden><div class="label" id="caption"></div><h2 id="heading"></h2><div id="copy"></div><button class="primary" id="ok"></button><button class="secondary" id="rules">How to play</button><button class="secondary" id="back">Main menu</button><a href="../../" class="exit-link" title="Return to arcade">Close game</a></section>
+<section id="overlay" role="dialog" aria-labelledby="heading" hidden><div class="label" id="caption"></div><h2 id="heading"></h2><div id="copy"></div><button class="primary" id="ok"></button><button class="secondary" id="rules">How to play</button><button class="secondary" id="back">Main menu</button></section>
 <script>
 'use strict';
 let motion={x:0,y:0};

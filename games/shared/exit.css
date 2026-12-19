@@ -16,8 +16,7 @@ a.arcade-close {
   touch-action: manipulation;
   cursor: pointer;
 }
-a.arcade-close::before,
-.exit-link::before {
+a.arcade-close::before {
   content: "";
   display: inline-block;
   height: 17px;
@@ -44,38 +43,6 @@ a.arcade-close:focus-visible {
   background: #302c4b;
   border-color: white;
 }
-a.exit-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  height: auto;
-  min-height: 40px;
-  gap: 6px;
-  color: inherit;
-  font:
-    600 14px system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  border: 0;
-  margin: 10px auto 0;
-  padding: 6px 12px;
-  background: none;
-  border-radius: 12px;
-  text-decoration: none;
-  opacity: 0.85;
-  touch-action: manipulation;
-}
-a.exit-link:hover,
-a.exit-link:focus-visible {
-  opacity: 1;
-  text-decoration: underline;
-}
-.exit-link::before {
-  height: 14px;
-  width: 14px;
-}
 dialog,
 dialog * {
   touch-action: pan-y pinch-zoom;
@@ -89,5 +56,113 @@ dialog {
   a.arcade-close {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* Reserve the left side of the game header for navigation and display. */
+.screen-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+}
+nav > .screen-tools {
+  margin-right: auto;
+}
+.screen-tools a.arcade-close {
+  margin-right: 0;
+  padding: 0;
+}
+.screen-tools button#landscape {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 24px;
+  border: 1px solid #ffffff59;
+  background: #0b102bba;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  touch-action: manipulation;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#landscape span {
+  color: inherit;
+}
+#landscape svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+#landscape span,
+#landscape[aria-pressed="false"] .shrink,
+#landscape[aria-pressed="true"] .expand {
+  display: none;
+}
+header:has(.brand) #landscape {
+  background: #ffce52;
+  color: var(--ink);
+  border: 2px solid;
+  box-shadow: 0 3px var(--ink);
+}
+button#landscape[aria-pressed="true"] {
+  background: #adf6ec;
+  color: #052b44;
+}
+#landscape:focus-visible {
+  outline: 3px solid #65e8ff;
+  outline-offset: 2px;
+}
+#landscape-notice {
+  position: fixed;
+  z-index: 50;
+  top: max(72px, calc(env(safe-area-inset-top) + 62px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(88vw, 370px);
+  padding: 12px 15px;
+  border: 1px solid #fff6;
+  border-radius: 14px;
+  background: #08152dfa;
+  color: #fff;
+  font:
+    600 14px/1.35 system-ui,
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+#landscape-notice:empty {
+  display: none;
+}
+@media (max-width: 570px), (max-height: 540px) {
+  .screen-tools button#landscape {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (min-width: 370px) and (min-height: 550px) {
+  body:has(#home:not([hidden]), #garage:not([hidden]), #panel:not([hidden]))
+    #landscape {
+    width: auto;
+    padding: 0 11px;
+  }
+  body:has(#home:not([hidden]), #garage:not([hidden]), #panel:not([hidden]))
+    #landscape
+    span {
+    display: inline;
   }
 }

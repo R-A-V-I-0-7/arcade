@@ -130,7 +130,6 @@ function panel(next, title = "", info = "", action = "") {
   $("#keys").hidden = $("#pause").hidden = !play;
   $("#panel").hidden = play;
   $("#rules").hidden = next !== "paused";
-  $("#panel").querySelector(".exit-link").hidden = next === "intro";
   if (picker) {
     if (next === "lost" || next === "paused") saveDistance();
     $(".mode-picker").hidden = next !== "intro";

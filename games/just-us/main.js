@@ -1,5 +1,4 @@
-import { addExit } from "../shared/exit.js";
-import { $, screenCanvas, soundscape } from "../shared/arc.js?menu=1";
+import { $, screenCanvas, soundscape } from "../shared/arc.js?view=1";
 import pack from "./pack.js";
 import { seal, unseal, openLevels } from "./vault.js";
 import { start, step, DT, hanging, THREAD, neutral } from "./journey.js";
@@ -79,7 +78,6 @@ function dialog(title, sub, body, items, cancel) {
     modal.append(p);
   } else if (body) modal.append(body);
   items.forEach((item) => modal.append(button(...item)));
-  addExit(modal);
   modal.oncancel = (e) => {
     e.preventDefault();
     cancel?.();

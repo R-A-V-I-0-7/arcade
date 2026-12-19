@@ -1015,3 +1015,11 @@ nav a.arcade-close {
     font-size: 13px;
   }
 }
+
+@media (max-width: 380px) {
+  body:has(#landscape) .clock {
+    left: 43%;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+}

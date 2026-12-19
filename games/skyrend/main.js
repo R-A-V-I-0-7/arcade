@@ -9,7 +9,7 @@ import {
   screenCanvas,
   soundscape,
   panel,
-} from "../shared/arc.js?menu=1";
+} from "../shared/arc.js?view=1";
 import {
   dt,
   voyage,

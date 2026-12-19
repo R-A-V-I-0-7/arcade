@@ -1,4 +1,3 @@
-import { addExit } from "../shared/exit.js";
 import { tilt } from "../shared/tilt.js";
 import {
   create,
@@ -107,7 +106,6 @@ function panel(caption, heading, copy, items, dismiss = true) {
     };
     $("actions").append(btn);
   }
-  addExit($("actions"));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }

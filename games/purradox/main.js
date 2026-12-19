@@ -8,7 +8,7 @@ import {
   panel,
   screenCanvas,
   clamp,
-} from "../shared/arc.js?menu=1";
+} from "../shared/arc.js?view=1";
 import {
   rooms,
   start,

@@ -6,7 +6,8 @@
   />
   <title>Powder · Arcade</title
   ><link rel="stylesheet" href="../shared/stage.css?infinite=1" />
-  <link rel="stylesheet" href="../shared/exit.css" />
+  <link rel="stylesheet" href="../shared/exit.css?view=1" />
+  <script type="module" src="../shared/landscape.js"></script>
   <link rel="stylesheet" href="../shared/endurance.css?ready=1" />
   <link rel="modulepreload" href="game.js?infinite=1" />
   <link rel="modulepreload" href="../shared/art.js" />
@@ -45,10 +46,7 @@
         <p></p>
         <button id="launch"></button>
         <button id="modes" hidden>Choose mode</button>
-        <button id="rules" hidden>How to play</button
-        ><a href="../../" class="exit-link" title="Return to arcade"
-          >Close game</a
-        >
+        <button id="rules" hidden>How to play</button>
       </section>
       <div id="keys" hidden>
         <button id="left" aria-label="Left">←</button
@@ -56,6 +54,6 @@
         ><button id="right" aria-label="Right">→</button>
       </div>
     </main>
-    <script type="module" src="../shared/stage.js?infinite=2"></script>
+    <script type="module" src="../shared/stage.js?view=1"></script>
   </body>
 </html>
