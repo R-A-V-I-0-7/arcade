@@ -1,5 +1,13 @@
+import { chapter as join } from "../games/just-us/chapter.js";
 import { crossing, expand } from "../games/just-us/trail.js";
-import { names, profile, reaction } from "../games/just-us/players.js";
+import {
+  names,
+  profile,
+  reaction,
+  message,
+  reactions,
+  moods,
+} from "../games/just-us/players.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,6 +15,10 @@ import {
   step,
   THREAD,
   hanging,
+  respawn,
+  unlocked,
+  beamOn,
+  pulse,
   widthOf,
   hazards,
   solid,
@@ -188,7 +200,7 @@ test("Both players can pick the same character without confusing their controls"
     "12345678901234",
   );
   for (const code of [0, 1, 2, 3, 4, 5, 6, 7]) assert(reaction(code));
-  for (const code of [8, -1, 0.5, "5", null]) assert(!reaction(code));
+  for (const code of [56, -1, 0.5, "5", null]) assert(!reaction(code));
 });
 
 test("Crossings carry their own story and require both travelers at the far end", () => {
@@ -273,4 +285,170 @@ test("Ice breaks and re-forms, but waiting on it in Play both suspends the timer
     assert(solid(s, s.tiles[1]));
     assert.equal(s.drops, 0);
   }
+});
+
+const route = (n = 0) =>
+  join(
+    expand(
+      {
+        name: "Stars",
+        tiles: [[0, 310, 360]],
+        stars: [],
+        hint: "Walk",
+        line: "Hello",
+        route: [
+          ["steps", "thorns", "Look up."],
+          ["ice", "steps", "Look down."],
+          ["crossing", "steps", "Hold on."],
+          ["steps", "cliffs", "Home."],
+        ],
+      },
+      n,
+    ),
+    n,
+  );
+const stand = (s, i, id, x) =>
+  Object.assign(s.players[i], { x, floor: id, y: s.tiles[id].y, vx: 0, vy: 0 });
+test("The pair can keep moving across a lantern and falls return them to that lantern", () => {
+  const s = start(route()),
+    { players, room } = s,
+    stop = room.stops[0];
+  const commands = [{ axis: 1 }, { axis: 1 }];
+  while (players[1].x < stop.x - 48) step(s, commands);
+  assert.equal(s.checkpoint, 0);
+  run(s, 35, commands);
+  assert.equal(s.checkpoint, 1);
+  assert.equal(s.players, players);
+  assert(players.every((p) => p.vx > 190));
+  assert(!s.won);
+  assert.equal(s.events.filter((e) => e.type === "checkpoint").length, 1);
+  s.gems = (1 << 17) | 3;
+  for (const p of players) Object.assign(p, { x: 570, y: 609, floor: -1 });
+  run(s, 114);
+  assert.equal(s.checkpoint, 1);
+  assert.equal(s.gems, (1 << 17) | 3);
+  assert.equal(s.drops, 1);
+  assert(
+    s.players.every(
+      (p) => p.floor === stop.floor && Math.abs(p.x - stop.x) < 50,
+    ),
+  );
+  assert.equal(s.events.filter((e) => e.type === "return").length, 1);
+});
+test("Only the last arch ends a chapter and checkpoints cannot bypass earlier gates", () => {
+  const s = start(route());
+  for (const [i, stop] of s.room.stops.entries()) {
+    for (const slot of [0, 1]) stand(s, slot, stop.floor, stop.x + slot * 12);
+    if (stop.locks && !s.open) {
+      step(s);
+      assert.equal(s.checkpoint, i);
+    }
+    s.open = (1 << stop.locks) - 1;
+    step(s);
+    assert.equal(s.won, i === s.room.stops.length - 1);
+  }
+  assert.equal(s.events.filter((e) => e.type === "win").length, 1);
+});
+test("Numbered seals require the right partners and unlock only their own bridge", () => {
+  const s = start(route(1)),
+    gates = s.room.gates;
+  const id = gates.findIndex((g) => g.kind === "duet");
+  const pads = gates[id].pads;
+  function place(reverse) {
+    pads.forEach(([x], j) =>
+      stand(
+        s,
+        reverse ? 1 - j : j,
+        s.tiles.findIndex((t) => t.x <= x && x < t.x + t.w),
+        x,
+      ),
+    );
+    step(s);
+  }
+  place(true);
+  assert(!unlocked(s, id));
+  place(false);
+  assert(unlocked(s, id));
+  respawn(s);
+  for (const t of s.tiles.filter((t) => t.type === "bridge"))
+    assert.equal(solid(s, t), s.room.tiles[t.id][6] === id);
+});
+test("The sun gate only stays open permanently once the second player crosses", () => {
+  const s = start(route());
+  const h = s.room.hazards.find((h) => h.kind === "beam"),
+    g = s.room.gates[h.lock];
+  const id = s.tiles.findIndex((t) => t.x < h.x && t.x + t.w > h.x);
+  assert(beamOn(s, h));
+  stand(s, 0, id, g.pads[0][0]);
+  stand(s, 1, id, h.x);
+  step(s);
+  assert(!beamOn(s, h) && !s.drops && !unlocked(s, h.lock));
+  stand(s, 1, id, g.pads[1][0]);
+  step(s);
+  assert(unlocked(s, h.lock));
+  respawn(s);
+  assert(!beamOn(s, h));
+  const unsafe = start(s.room);
+  for (const i of [0, 1]) stand(unsafe, i, id, h.x);
+  step(unsafe);
+  assert.equal(unsafe.drops, 1);
+});
+test("The fire warns before erupting and hurts both travelers when active", () => {
+  const s = start(route());
+  const h = s.room.hazards.find((h) => h.kind === "jet");
+  const id = s.tiles.findIndex((t) => t.x < h.x && t.x + t.w > h.x);
+  s.t = 4.3 - ((h.x * 0.007) % 4.3) - 0.28;
+  for (const i of [0, 1]) stand(s, i, id, h.x);
+  step(s);
+  assert(hazards(s.room, s.t).find((v) => v.kind === "jet").warn > 0);
+  assert.equal(s.drops, 0);
+  run(s, 50);
+  assert.equal(s.drops, 1);
+});
+test("Fading steps hold under an inactive solo traveler and leave time to swap back", () => {
+  const s = start(route());
+  const tile = s.tiles.find((t) => t.type === "phase");
+  while (pulse(tile, s.t) > -0.5) s.t += 0.1;
+  assert(!solid(s, tile));
+  for (const i of [0, 1]) stand(s, i, tile.id, tile.x + 40);
+  step(s, [], 1);
+  assert(solid(s, tile));
+  stand(
+    s,
+    1,
+    tile.id - 1,
+    s.tiles[tile.id - 1].x + s.tiles[tile.id - 1].w - 10,
+  );
+  step(s, [], 0);
+  assert(solid(s, tile));
+});
+test("A drop after a high checkpoint stays within the thread's reach", () => {
+  const room = join(
+    expand(
+      {
+        name: "High",
+        line: "Star",
+        hint: "Walk",
+        tiles: [[0, 210, 156]],
+        stars: [],
+        route: [["rescue", "steps", "Down"]],
+      },
+      6,
+    ),
+    6,
+  );
+  const [x, y] = room.stars[room.gates[0].key];
+  const [left, top, w] = room.tiles[0];
+  assert(Math.hypot(x - (left + w), y + 22 - top) < THREAD);
+});
+test("Reactions include every mood and chat is bounded Unicode text", () => {
+  assert.equal(reactions.length, 56);
+  assert.equal(moods.length * 8, reactions.length);
+  assert(reactions.every((r, i) => reaction(i)));
+  assert.equal(new Set(reactions.map((r) => r[0])).size, reactions.length);
+  assert(!reaction(reactions.length));
+  assert.equal(message({}), "");
+  assert.equal(message("  Jump\n now\u202e !  "), "Jump now !");
+  assert.equal(message("🌸".repeat(85)), "🌸".repeat(80));
+  assert.equal(message("😵‍💫"), "😵‍💫");
 });

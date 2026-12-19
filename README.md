@@ -35,13 +35,17 @@ With the arcade running on port 8000 and Playwright and Chromium installed, run 
 
 ## Just Us
 
-[Two Hearts, One Controller](games/just-us/) follows two travelers on a journey to relight a lighthouse. Each player picks a bunny, kitten, bear or fox and can enter a nickname. The nine chapters have 57 crossings and 171 stars. Meet at a lantern to save your progress through the chapter. A fall returns both players to the start of that crossing with collected stars intact. Reach the heart arch together to finish a chapter. The pause menu lets you retry one crossing or restart the chapter.
+[Two Hearts, One Controller](games/just-us/) follows two travelers on a journey to relight a lighthouse. Each player picks a bunny, kitten, bear or fox and can enter a nickname. Each of the nine chapters is a continuous route. Across the journey there are 48 lantern checkpoints and 171 stars. Pass a lantern together to save progress without stopping. A fall or hazard sends both travelers back to the last lit lantern, keeping stars and opened gates. Meet at the heart arch to finish. The pause menu lets you return to the last checkpoint or restart the chapter.
 
-On one screen, use A/D/W and the arrow keys or both sets of touch buttons. Tilt steers player one. In Play both, switch with Q or Swap. Ice holds under the waiting traveler in this mode. A player standing on solid ground anchors the thread. Press Jump while dangling to climb back up. Tap the smile beside your name or press 1–8 to react. Hold Shift for player two on a shared keyboard.
+One partner must hold the first sun while the other crosses the beam to the far switch. Stand on your own numbered seal to unlock bridges together. Watch for rising fire, swinging weights, rolling brambles and disappearing steps. A grounded player anchors the thread. Press Jump while dangling to climb back up.
+
+On one screen, use A/D/W and the arrow keys or both sets of touch buttons. Tilt steers player one. In Play both, switch with Q or Swap. Ice and blue steps hold under the waiting traveler in this mode.
+
+Tap the smile to browse 56 reactions or use 1–8 for favorites. Tap the speech bubble or press Enter to choose a quick phrase or type a message of up to 80 characters. Hold Shift with the shortcut for player two. Each player's latest message stays on screen for six seconds of play. The game keeps no chat history.
 
 On separate devices, choose Invite my partner and keep the host tab open. Approve the guest when they arrive. Pick your travelers independently, then both press Ready. Both players can use touch, tilt or either set of keys. As in Going Under, online play uses PeerJS and WebRTC and may be unavailable on restricted networks.
 
-The setup pass stays outside this repository. It grants access to the encrypted chapter pack. Keep it private and use it again to recover access or set up a new browser. The password wraps the chapter key locally with Web Crypto (PBKDF2-SHA256 and AES-GCM). Reloading, locking or leaving the tab idle for 15 minutes ends the session. The guest receives the active crossing and game state. Players share their chosen names, characters and reactions during play. Names and progress are kept in memory for the session.
+The setup pass stays outside this repository. It grants access to the encrypted chapter pack. Keep it private and use it again to recover access or set up a new browser. The password wraps the chapter key locally with Web Crypto (PBKDF2-SHA256 and AES-GCM). Reloading, locking or leaving the tab idle for 15 minutes ends the session. The guest receives the active chapter and game state. Players share their chosen names, characters, reactions and short messages during play. Names and progress are kept in memory for the session.
 
 This is a browser-only lock for a game. Anyone with a copy of the setup pass can create a local password. Keep personal content out of the app. A new account system would need server-side access checks.
 

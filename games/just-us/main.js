@@ -1,27 +1,33 @@
+import { prepare } from "./theatre.js?v=lanterns";
 import { $, screenCanvas, soundscape } from "../shared/arc.js?view=1";
-import pack from "./pack.js?v=wish";
+import pack from "./pack.js?v=lanterns";
 import { seal, unseal, openLevels } from "./vault.js";
 import {
   start,
   step,
+  respawn,
+  islands,
+  unlocked,
   DT,
   hanging,
   THREAD,
   neutral,
   widthOf,
-} from "./journey.js?v=wish";
-import { expand } from "./trail.js?v=wish";
+} from "./journey.js?v=lanterns";
+import { chapter } from "./chapter.js?v=lanterns";
+import { expand } from "./trail.js?v=lanterns";
 import {
   characters,
   profile,
   names,
   reactions,
   reaction,
-} from "./players.js?v=wish";
-import { friend } from "./travelers.js?v=wish";
-import { scene, playfield } from "./scenery.js?v=wish";
-import { controls } from "./controls.js?v=wish";
-import { duet, parseInvite } from "./duet.js?v=wish";
+  message,
+} from "./players.js?v=lanterns";
+import { friend, portraitsReady } from "./travelers.js?v=lanterns";
+import { scene, playfield } from "./scenery.js?v=lanterns";
+import { controls } from "./controls.js?v=lanterns";
+import { duet, parseInvite } from "./duet.js?v=lanterns";
 
 const store = "just-us.level-key.v1";
 const screen = screenCanvas($("world")),
@@ -30,14 +36,14 @@ const screen = screenCanvas($("world")),
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const active = () =>
   !!game && !modal.open && !game.won && !game.reset && !waiting;
-const input = controls(active, pause, react);
+const input = controls(active, pause, react, say);
 const defaults = () => [profile(null, 0), profile(null, 1)];
 let players = defaults(),
   ready = [false, false],
   emotions = [],
-  carry,
+  chat = [],
   letterUntil = 0;
-const chapterStars = (i) => levels[i].length * 3;
+const chapterStars = (i) => levels[i].stars.length;
 let levels = null,
   game = null,
   index = 0,
@@ -71,7 +77,11 @@ const stored = () => {
   }
 };
 
-const count = (mask) => [1, 2, 4].filter((v) => mask & v).length;
+function count(mask) {
+  let total = 0;
+  for (; mask; mask &= mask - 1) total++;
+  return total;
+}
 const guest = () => mode === "guest";
 function note(message, duration = 1.1) {
   banner = message;
@@ -117,6 +127,7 @@ function homeView(unlocked) {
   input.clear();
   game = null;
   emotions = [];
+  clearChat();
   label("guide", "");
   guestFrame = null;
   waiting = false;
@@ -203,7 +214,7 @@ function bindPassword(pass) {
         }
       }
       if (serial !== token) return;
-      levels = rooms.map(expand);
+      levels = rooms.map((room, i) => chapter(expand(room, i), i));
       pass = null;
       idle = performance.now();
       audio.chord([392, 494, 587, 784]);
@@ -241,10 +252,14 @@ function menu() {
   const preview = document.createElement("div");
   preview.className = "preview";
   const title = document.createElement("strong");
-  title.textContent = levels[index][0].name;
+  title.textContent = levels[index].name;
   preview.append(
     title,
-    levels[index].length + " crossings · " + chapterStars(index) + " stars",
+    levels[index].stops.length -
+      1 +
+      " checkpoints · " +
+      chapterStars(index) +
+      " stars",
   );
   $("options").append(
     preview,
@@ -258,7 +273,7 @@ function menu() {
 function chapters() {
   const grid = document.createElement("div");
   grid.className = "grid";
-  levels.forEach(([room], i) => {
+  levels.forEach((room, i) => {
     const b = button(String(i + 1), () => {
       index = i;
       modal.close();
@@ -323,7 +338,13 @@ function choose(next) {
       const canvas = document.createElement("canvas");
       canvas.width = 136;
       canvas.height = 120;
-      friend(canvas.getContext("2d"), 68, 112, 65, n, 0, i ? -1 : 1);
+      const paint = () => {
+        const c = canvas.getContext("2d");
+        c.clearRect(0, 0, 136, 120);
+        friend(c, 68, 112, 65, n, 0, i ? -1 : 1);
+      };
+      paint();
+      if (!portraitsReady()) setTimeout(paint, 700);
       b.prepend(canvas);
       row.append(b);
     });
@@ -358,20 +379,41 @@ function choose(next) {
     back,
   );
 }
+function clearChat() {
+  chat = [];
+  $("chat").replaceChildren();
+}
+function say(i, value, fromPeer = false) {
+  const body = message(value);
+  if (!game || game.won || !body || (chat[i] && clock - chat[i].at < 0.4))
+    return false;
+  const entry = document.createElement("div"),
+    name = document.createElement("strong");
+  entry.style.setProperty("--color", characters[players[i].pick].color);
+  name.textContent = names(players)[i];
+  entry.append(name, document.createTextNode(body));
+  chat[i]?.entry.remove();
+  chat[i] = { at: clock, entry };
+  $("chat").append(entry);
+  if (!fromPeer) connection?.transmit({ type: "say", body, round });
+  audio.note(645, 0.12, 0.04, 930);
+  return true;
+}
 function react(i, code, fromPeer = false) {
   if (!game || game.won || !reaction(code)) return;
   if (emotions[i] && clock - emotions[i].at < 0.45) return;
   emotions[i] = { at: clock, icon: reactions[code][0] };
-  audio.note(523 + code * 36, 0.11, 0.035, 830);
+  audio.note(523 + (code % 8) * 36, 0.11, 0.035, 830);
   if (!fromPeer) connection?.transmit({ type: "react", code, round });
 }
 function guide(back) {
   const guide = document.createElement("div");
-  guide.innerHTML = `<p><b>Reach each lantern together.</b> Cross all the islands to relight the lighthouse. Collect stars along the way. Each lantern saves your crossing for this run.</p>
-  <p><b>One screen</b> · A/D to move and W to jump on the left. Use the arrow keys on the right. Tilt steers the left player. In Play both, use Swap or Q to switch. Ice holds while your waiting traveler stands on it.</p>
-  <p><b>Two screens</b> · Use either set of keys, tilt or tap. Tap the smile beside your name to react. Keys 1–8 send emojis. Hold Shift for player two on one screen.</p>
+  guide.innerHTML = `<p><b>Reach each lantern together.</b> Lanterns save your place as both travelers pass. A fall brings you both back with your stars. Meet at the heart arch to finish.</p>
+  <p><b>One screen</b> · A/D to move and W to jump on the left. Use the arrow keys on the right. Tilt steers the left player. In Play both, use Swap or Q to switch. Ice and blue steps hold for the waiting traveler.</p>
+  <p><b>Two screens</b> · Use either set of keys, tilt or tap. Use the smile for reactions and the speech bubble for short messages.</p>
+  <p><b>Talk while playing</b> · Send a quick phrase or type up to 80 characters. Press Enter for chat, 1–8 for favorites. Hold Shift for player two on one keyboard. Messages fade away.</p>
   <p><b>Rescue</b> · Keep one player on the ground. Press Jump on the dangling player to climb back up. Look for the gold ring when you need a star to open a bridge.</p>
-  <p><b>Watch your step.</b> Ice cracks underfoot. Jump over thorns and wait for red sparks to rise before running underneath.</p>`;
+  <p><b>Watch your step.</b> Ice cracks underfoot. Jump over thorns, wait for fire to die down and watch the countdown on blue platforms. Hold the near sun until your partner reaches the far one. Numbered seals need the matching traveler.</p>`;
   dialog(
     "The golden thread",
     "How to play",
@@ -485,17 +527,19 @@ function pair(invite) {
     10 * 60 * 1000,
   );
 }
-function begin(next, room = levels[index][0], saved = { stars: 0, drops: 0 }) {
+function begin(next, room = levels[index]) {
   mode = next;
+  prepare(index);
   modal.close();
   $("home").hidden = true;
   $("hud").hidden = $("pause").hidden = false;
   $("lock").hidden = guest();
   game = start(room);
-  carry = saved;
+
   acc = 0;
   fx = [];
   emotions = [];
+  clearChat();
   follow = {};
   banner = "";
   until = 0;
@@ -503,19 +547,15 @@ function begin(next, room = levels[index][0], saved = { stars: 0, drops: 0 }) {
   lastSent = 0;
   guestFrame = null;
   waiting = false;
-  input.show(
-    mode,
-    guest() ? 1 : mode === "solo" && room.part ? input.who() : 0,
-    players,
-  );
+  input.show(mode, guest() ? 1 : 0, players);
   $("options").replaceChildren();
   label("chapter", "Chapter " + String(index + 1).padStart(2, "0") + " / 09");
   label("heading", room.name);
-  label("distance", "Crossing " + (room.part + 1) + " / " + room.parts);
+  label("distance", "");
   label("guide", room.hint);
   label("msg", "");
   label("letter", room.line);
-  letterUntil = room.part ? clock + 6 : 0;
+  letterUntil = 0;
   audio.chord([330, 494, 587, 784]);
   if (mode === "host")
     connection.transmit({
@@ -523,10 +563,10 @@ function begin(next, room = levels[index][0], saved = { stars: 0, drops: 0 }) {
       room,
       index,
       round: ++round,
-      saved,
+
       players,
     });
-  if (!room.part) {
+  {
     const startAdventure = () => {
       modal.close();
       freeze(false);
@@ -549,7 +589,11 @@ function begin(next, room = levels[index][0], saved = { stars: 0, drops: 0 }) {
     }
     dialog(
       room.name,
-      "Chapter " + (index + 1) + " · " + room.parts + " crossings",
+      "Chapter " +
+        (index + 1) +
+        " · " +
+        (room.stops.length - 1) +
+        " checkpoints",
       body,
       guest()
         ? [["Leave session", lock]]
@@ -562,6 +606,10 @@ function begin(next, room = levels[index][0], saved = { stars: 0, drops: 0 }) {
   }
 }
 function receive(m) {
+  if (m.type === "say") {
+    if (m.round === round) say(guest() ? 0 : 1, m.body, true);
+    return;
+  }
   if (m.type === "react") {
     if (m.round === round) react(guest() ? 0 : 1, m.code, true);
     return;
@@ -585,7 +633,7 @@ function receive(m) {
     index = m.index;
     round = m.round;
     players = defaults().map((p, i) => profile(m.players?.[i], i));
-    begin("guest", m.room, m.saved);
+    begin("guest", m.room);
     return;
   }
   if (!game || m.round !== round) return;
@@ -594,6 +642,7 @@ function receive(m) {
     guestFrame = s;
     const before = game.players;
     Object.assign(game, s);
+    game.tiles = islands(game.room, game.t);
     if (!s.reset && !s.won)
       game.players = s.players.map((p, i) => {
         const old = before[i];
@@ -636,7 +685,13 @@ function pause() {
     ? [["Close menu", resume, "primary"]]
     : [
         ["Resume", resume, "primary"],
-        ["Retry crossing", () => begin(mode, game.room, carry)],
+        [
+          "Return to checkpoint",
+          () => {
+            respawn(game);
+            resume();
+          },
+        ],
         ["Restart chapter", () => begin(mode)],
       ];
   actions.push(
@@ -649,7 +704,7 @@ function pause() {
   dialog(
     "A little pause",
     game.room.name,
-    game.room.line +
+    game.room.stops[game.checkpoint].line +
       " " +
       (guest() ? "The host can resume the game." : $("guide").textContent),
     actions,
@@ -659,16 +714,10 @@ function pause() {
 function finish() {
   const endRound = game,
     { room } = game;
-  const n = carry.stars + count(game.gems),
-    drops = carry.drops + game.drops;
-  if (room.part + 1 < room.parts) {
-    note("Lantern lit · Checkpoint", 1.15);
-    setTimeout(() => {
-      if (!guest() && game === endRound)
-        begin(mode, levels[index][room.part + 1], { stars: n, drops });
-    }, 970);
-    return;
-  }
+  const n = count(game.gems),
+    drops = game.drops;
+  clearChat();
+  input.reset();
   scores[index] = Math.max(n, scores[index] || 0);
   const lastChapter = index === 8;
   const text = room.ending;
@@ -691,13 +740,13 @@ function finish() {
     dialog(
       lastChapter
         ? "Together at dawn"
-        : n === room.parts * 3
+        : n === room.stars.length
           ? "All the stars!"
           : "Chapter complete",
       "✦ " +
         n +
         " / " +
-        room.parts * 3 +
+        room.stars.length +
         "   ·   " +
         drops +
         (drops === 1 ? " retry" : " retries"),
@@ -709,10 +758,48 @@ function finish() {
 function effect(e) {
   if (
     !reduced &&
-    ["star", "rescue", "win", "bridge", "spring"].includes(e.type)
+    [
+      "star",
+      "rescue",
+      "win",
+      "bridge",
+      "spring",
+      "checkpoint",
+      "shatter",
+    ].includes(e.type)
   )
     fx.push({ ...e, t: clock });
   switch (e.type) {
+    case "checkpoint":
+      audio.chord([392, 494, 659, 988]);
+      note("Checkpoint saved", 1.25);
+      break;
+    case "return":
+      follow = {};
+      input.reset();
+      remote = neutral();
+      note(
+        game.checkpoint
+          ? "Back at lantern " + game.checkpoint
+          : "Back at the start",
+        1.15,
+      );
+      break;
+    case "jet":
+    case "beam":
+    case "roller":
+    case "pendulum":
+      note(
+        {
+          jet: "Wait for the flames to sink",
+          beam: "Keep one traveler on the first sun",
+          roller: "Jump as it rolls toward you",
+          pendulum: "Leap over the swinging rose",
+        }[e.type],
+        1.4,
+      );
+      audio.note(510, 0.55, 0.066, 127);
+      break;
     case "star":
       audio.chord([659, 988, 1318], 0.064);
       break;
@@ -787,7 +874,7 @@ function simulate(dt, now) {
   events.forEach(effect);
   if (mode === "host" && (now - lastSent >= 40 || events.length || game.won)) {
     lastSent = now;
-    const { room, ...s } = game;
+    const { room, tiles, ...s } = game;
     connection.sendFrame({ type: "frame", s, events, round });
   }
   if (game.won) {
@@ -805,45 +892,68 @@ function hud() {
   const down = [a, b].findIndex((p, i) => hanging(p, game.players[1 - i]));
   const room = game.room;
   const x = Math.min(a.x, b.x);
-  const cue = room.cues?.findLast((c) => x >= c.x);
-  const goal = widthOf(room) - 138;
-  const atEnd = room.part + 1 === room.parts;
-  const target = atEnd ? "heart arch" : "lantern";
-  let hint = cue?.hint || room.hint;
-  if (!room.part)
-    hint = hint
-      .replace("heart arch", target)
-      .replace("the arch", "the " + target);
+  const cue = room.cues.findLast((c) => x >= c.x) || room.cues[0];
+  const stop = room.stops[game.checkpoint];
+  const atEnd = game.checkpoint === room.stops.length - 1;
+  if ($("letter").textContent !== stop.line) {
+    label("letter", stop.line);
+    letterUntil = clock + 7;
+  }
+  let hint = cue.hint;
+  const gateId = room.gates.findIndex(
+    (g, id) => id < stop.locks && !unlocked(game, id),
+  );
+  const gate = room.gates[gateId];
   if (down >= 0) hint = names(players)[down] + " · Jump to climb back up";
-  else if (Math.hypot(a.x - b.x, a.y - b.y) > THREAD - 6)
-    hint = "Thread stretched! Move closer together.";
-  else if (!game.lit && room.pads && game.pressed.some(Boolean))
-    hint = "Hold still. Your partner needs the other moon.";
-  else if (
-    !game.lit &&
-    room.key !== undefined &&
-    x > room.stars[room.key][0] - 185
-  )
+  else if (gate?.kind === "star" && x > room.stars[gate.key][0] - 185)
     hint = "One anchors the edge. Drop to the ringed star and jump.";
-  else if (game.lit && x > goal - 284)
-    hint = "Meet at the " + target + " together.";
+  else if (gate?.pads && Math.max(a.x, b.x) > gate.pads[0][0] - 108) {
+    const pads = game.switches[gateId] || [];
+    if (gate.kind === "duet")
+      hint = names(players)[0] + " on 1 · " + names(players)[1] + " on 2";
+    else if (gate.kind === "relay")
+      hint = pads[0]
+        ? "Hold the sun. Your partner can cross the beam now."
+        : "Hold the first sun while your partner crosses.";
+    else if (pads.some(Boolean))
+      hint = "Hold still. Your partner needs the other moon.";
+    else hint = "Stand on both moons together.";
+  } else if (Math.hypot(a.x - b.x, a.y - b.y) > THREAD - 6)
+    hint = "Thread stretched! Move closer together.";
+  else if (x > stop.x - 194)
+    hint = atEnd
+      ? "Meet at the heart arch together."
+      : "Pass the lantern together to save.";
   else if (
-    game.lit &&
-    (room.pads || room.key !== undefined) &&
-    (!cue ||
-      ["Two moons", "Frozen moons", "Split signal", "The low star"].includes(
-        cue.name,
-      ))
+    cue.lock !== undefined &&
+    unlocked(game, cue.lock) &&
+    [
+      "Two moons",
+      "Frozen moons",
+      "Split signal",
+      "The low star",
+      undefined,
+    ].includes(cue.name)
   )
     hint = "Bridge lit. Cross together.";
-  label("guide", hint);
   label(
-    "stars",
-    "✦ " + (carry.stars + count(game.gems)) + " / " + room.parts * 3,
+    "distance",
+    "Lanterns " + game.checkpoint + " / " + (room.stops.length - 1),
   );
-  $("progress").value = (room.part + Math.min(1, x / goal)) / room.parts;
+  label("guide", hint);
+  label("stars", "✦ " + count(game.gems) + " / " + room.stars.length);
+  $("progress").value = Math.min(1, x / (widthOf(room) - 135));
+  for (const [i, item] of chat.entries())
+    if (item && clock - item.at > 6) {
+      item.entry.remove();
+      chat[i] = null;
+    }
   $("letter").hidden =
-    clock > letterUntil || game.won || !!game.reset || down >= 0;
+    clock > letterUntil ||
+    game.won ||
+    !!game.reset ||
+    down >= 0 ||
+    !!$("chat").childElementCount;
   label("msg", waiting ? "Host paused" : clock < until ? banner : "");
 }
 function frame(now) {

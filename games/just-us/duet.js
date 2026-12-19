@@ -1,6 +1,6 @@
 import { token, connect, send } from "../shared/rooms.js";
-import { clamp } from "./journey.js?v=wish";
-import { profile, reaction } from "./players.js?v=wish";
+import { clamp } from "./journey.js?v=lanterns";
+import { profile, reaction, message } from "./players.js?v=lanterns";
 const alphabet = /^[A-HJ-NP-Z2-9]+$/;
 export function parseInvite(s) {
   const [room, ticket, ...rest] = s.split(".");
@@ -87,7 +87,10 @@ export function duet(invite, callbacks) {
       if (guest) callbacks.receive(data);
       else if (data.type === "ready")
         callbacks.receive({ type: "ready", player: profile(data.player, 1) });
-      else if (data.type === "react" && reaction(data.code))
+      else if (data.type === "say") {
+        const body = message(data.body);
+        if (body) callbacks.receive({ type: "say", round: data.round, body });
+      } else if (data.type === "react" && reaction(data.code))
         callbacks.receive({
           type: "react",
           round: data.round,
@@ -119,7 +122,12 @@ export function duet(invite, callbacks) {
     notice: () => {},
     ready: () =>
       callbacks.ready(
-        location.origin + location.pathname + "#play=" + room + "." + ticket,
+        location.origin +
+          location.pathname +
+          "?v=lanterns#play=" +
+          room +
+          "." +
+          ticket,
       ),
   });
   return {

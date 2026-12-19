@@ -17,7 +17,7 @@
       fetchpriority="high"
     />
     <title>Just Us · Arcade</title>
-    <link rel="stylesheet" href="style.css?v=wish" />
+    <link rel="stylesheet" href="style.css?v=lanterns" />
     <link rel="stylesheet" href="../shared/exit.css?view=1" />
     <script type="module" src="../shared/landscape.js"></script>
   </head>
@@ -68,12 +68,18 @@
         ></progress>
       </div>
       <div id="letter"></div>
+      <div
+        id="chat"
+        role="log"
+        aria-live="polite"
+        aria-label="Partner messages"
+      ></div>
       <div id="reactions" role="group" hidden></div>
       <div id="guide" role="status"></div>
       <div id="pad"></div>
       <div id="msg" role="status"></div>
     </main>
     <dialog id="modal" aria-labelledby="modalTitle"></dialog>
-    <script type="module" src="main.js?v=wish"></script>
+    <script type="module" src="main.js?v=lanterns"></script>
   </body>
 </html>

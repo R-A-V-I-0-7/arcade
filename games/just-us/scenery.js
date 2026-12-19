@@ -1,3 +1,12 @@
+import {
+  relic,
+  horizon,
+  garden,
+  marker,
+  phaseStep,
+  switches,
+  obstacle,
+} from "./theatre.js?v=lanterns";
 import { draw } from "../shared/arc.js";
 import {
   clamp,
@@ -6,10 +15,10 @@ import {
   widthOf,
   hazards,
   solid,
-} from "./journey.js?v=wish";
-import { characters, names } from "./players.js?v=wish";
-import { friend, sparkle, heart } from "./travelers.js?v=wish";
-const { sin, cos, PI, abs, min, max, floor } = Math;
+} from "./journey.js?v=lanterns";
+import { characters, names } from "./players.js?v=lanterns";
+import { friend, sparkle, heart } from "./travelers.js?v=lanterns";
+const { sin, cos, PI, abs, min, max } = Math;
 const honey = "#ffe395";
 const load = (file) => {
   const img = new Image();
@@ -17,7 +26,6 @@ const load = (file) => {
   return img;
 };
 const cover = load("make-a-wish.webp"),
-  skies = load("horizons.webp"),
   island = load("island.webp");
 const ready = (image) => image.complete && image.naturalWidth > 0;
 function mist(c, w, h, t, theme) {
@@ -74,58 +82,25 @@ export function scene(c, w, h, t) {
   }
   mist(c, w, h, t, 0);
 }
-function sky(c, w, h, t, chapter, progress) {
-  const theme = floor(chapter / 3);
-  c.fillStyle = "#111435";
-  c.fillRect(0, 0, w, h);
-  if (ready(skies)) {
-    const dh = max(0.68 * h, w / 2.97),
-      dw = dh * 3;
-    const x = (w - dw) * (0.1 + progress * 0.8);
-    c.drawImage(
-      skies,
-      1,
-      theme * 418 + 5,
-      1252,
-      410,
-      x,
-      (h - dh) * 0.5,
-      dw,
-      dh,
-    );
-  }
-  const g = c.createLinearGradient(0, 0, 0, h);
-  for (const [offset, color] of [
-    [0, "#080922d9"],
-    [0.156, "#141134fa"],
-    [0.36, "#190f3239"],
-    [0.56, "#120f302c"],
-    [0.78, "#0d0b2780"],
-    [0.84, "#0d0b27f7"],
-    [1, "#0b0922"],
-  ])
-    g.addColorStop(offset, color);
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, h);
-  mist(c, w, h, t, theme);
-}
 function crystal(c, p, t, state) {
   const { box, line, poly, grad } = draw(c);
   const { x, y, w } = p;
-  box(x, y - 3, w, 28, 5, grad(y, 32, "#ddffff", "#4dd1fd", "#435aef"));
-  for (let n = 0; n < 6; n++) {
-    const left = x + (n * w) / 6;
-    poly(
-      n % 2 ? "#67b6ef" : "#8ee1f3",
-      left,
-      y + 23,
-      left + w / 12,
-      y + 31 + 11 * cos(n),
-      left + w / 6,
-      y + 23,
-    );
+  if (!relic(c, "ice", x - 2, y - 12, w + 4, w * 0.48)) {
+    box(x, y - 3, w, 28, 5, grad(y, 32, "#ddffff", "#4dd1fd", "#435aef"));
+    for (let n = 0; n < 6; n++) {
+      const left = x + (n * w) / 6;
+      poly(
+        n % 2 ? "#67b6ef" : "#8ee1f3",
+        left,
+        y + 23,
+        left + w / 12,
+        y + 31 + 11 * cos(n),
+        left + w / 6,
+        y + 23,
+      );
+    }
+    line("#fff", 3, x + 3, y - 2, x + w - 3, y - 2);
   }
-  line("#fff", 3, x + 3, y - 2, x + w - 3, y - 2);
   if (!state) return;
   for (let i = 0; i < 4; i++) {
     const left = x + w * (0.15 + 0.22 * i);
@@ -148,6 +123,7 @@ function crystal(c, p, t, state) {
 function terrain(c, p, s, t) {
   const { oval, box, line, glow, grad } = draw(c);
   const { type, x, y, w } = p;
+  if (type === "phase") return phaseStep(c, s, p, t);
   if (!solid(s, p)) {
     c.setLineDash([6, 7]);
     line(type === "ice" ? "#a2fbff96" : "#ffda7892", 3, x, y, x + w, y);
@@ -193,18 +169,20 @@ function terrain(c, p, s, t) {
     );
     c.setLineDash([]);
     glow(x + w / 2, y, w * 0.8, "#4ae7feba", 50);
-    for (let i = 0; i < 7; i++)
-      oval(
-        x + (w * (i + 0.5)) / 7,
-        y + 10,
-        w * 0.135,
-        13 + sin(i * 2) * 7,
-        grad(y - 6, 37, "#fdffff", "#9fdbfc", "#6979cc"),
-      );
-    box(x, y - 4, w, 13, 6, grad(y - 3, 14, "#fff", "#a4f7fa"));
+    if (!relic(c, "cloud", x - 3, y - 12, w + 6, w * 0.48)) {
+      for (let i = 0; i < 7; i++)
+        oval(
+          x + (w * (i + 0.5)) / 7,
+          y + 10,
+          w * 0.135,
+          13 + sin(i * 2) * 7,
+          grad(y - 6, 37, "#fdffff", "#9fdbfc", "#6979cc"),
+        );
+      box(x, y - 4, w, 13, 6, grad(y - 3, 14, "#fff", "#a4f7fa"));
+    }
     for (const d of [-1, 1]) {
       c.save();
-      c.translate(x + w / 2, y + 8);
+      c.translate(x + w / 2, y + 10);
       c.rotate(vertical ? PI / 2 : 0);
       line("#1a688f", 2.5, d * 7, -4, d * 12, 0, d * 7, 4);
       c.restore();
@@ -212,26 +190,29 @@ function terrain(c, p, s, t) {
     return;
   }
   const height = min(w * 0.75, 170);
-  if (ready(island))
-    c.drawImage(island, x - 2, y - height * 0.229, w + 4, height);
-  else box(x, y, w, 65, 11, grad(y, 65, "#84b960", "#392358", "#201637"));
+  if (!garden(c, p, t)) {
+    if (ready(island))
+      c.drawImage(island, x - 2, y - height * 0.229, w + 4, height);
+    else box(x, y, w, 65, 11, grad(y, 65, "#84b960", "#392358", "#201637"));
+  }
   if (type === "spring") {
-    for (let i = 0; i < 6; i++) {
-      const mid = x + ((i + 0.5) * w) / 6;
-      oval(
-        mid,
-        y - 2,
-        w / 9,
-        12,
-        grad(y - 15, 25, "#ffa6bd", "#ff3870", "#a31d71"),
-        "#ffb2bb",
-        1,
-      );
-      oval(mid - 2, y - 9, 5, 3, "#fff1c3");
-    }
+    if (!relic(c, "spring", x - 6, y - 16, w + 12, w * 0.56))
+      for (let i = 0; i < 6; i++) {
+        const mid = x + ((i + 0.5) * w) / 6;
+        oval(
+          mid,
+          y - 2,
+          w / 9,
+          12,
+          grad(y - 15, 25, "#ffa6bd", "#ff3870", "#a31d71"),
+          "#ffb2bb",
+          1,
+        );
+        oval(mid - 2, y - 9, 5, 3, "#fff1c3");
+      }
     for (let i = -1; i <= 1; i++) {
       const ax = x + w / 2 + i * 20,
-        ay = y - 21 + 2 * sin(t * 6);
+        ay = y - 24 + 2 * sin(t * 6);
       line("#43133c", 6, ax - 6, ay, ax, ay - 7, ax + 6, ay);
       line("#fff9ce", 3, ax - 6, ay, ax, ay - 7, ax + 6, ay);
     }
@@ -241,6 +222,8 @@ function danger(c, h, t) {
   const { oval, poly, line, glow, grad } = draw(c);
   const { x, y } = h;
   glow(x, y, 55, "#ff2746b0");
+  if (h.kind === "thorn" && relic(c, "thorn", x - 40, y - 29, 80, 44)) return;
+  if (h.kind === "wisp" && relic(c, "wisp", x - 22, y - 33, 44, 54)) return;
   if (h.kind === "thorn") {
     for (const d of [-1, 0, 1]) {
       const a = x + d * 19,
@@ -360,7 +343,7 @@ function labels(c, s, players, positions, emotes, clock, x0, y0, z, w, h, low) {
     const bw = min(111, c.measureText(titles[i]).width + 17);
     const x = clamp(p.x * z + x0, bw / 2 + 4, w - bw / 2 - 4);
     let y = clamp(
-      (p.y - (players[i].pick === 0 ? 65 : 57)) * z + y0,
+      (p.y - (players[i].pick === 0 ? 76 : 72)) * z + y0,
       29,
       h - low,
     );
@@ -414,13 +397,17 @@ export function playfield(
     far = max(a.y, b.y);
   const span = max(140, h - high - low);
   const scale = min(
-    w / (narrow ? 488 : 834),
-    span / max(304, far - near + 181),
+    w / (narrow ? 438 : 790),
+    span / max(237, far - near + 158),
     1.52,
   );
   const width = widthOf(s.room);
   const half = min(width / 2, w / (2 * scale) - 17);
-  const center = clamp((a.x + b.x) / 2 + 62, half, width - half);
+  const center = clamp(
+    (a.x + b.x) / 2 + (narrow ? 46 : 114),
+    half - 23,
+    width - half,
+  );
   const targetY = clamp((near + far) / 2 - 56, 126, 340);
   const snap = follow.w !== w || follow.h !== h;
   follow.w = w;
@@ -433,14 +420,8 @@ export function playfield(
   const z = follow.z,
     x0 = w / 2 - follow.x * z,
     y0 = high + span * 0.52 - follow.y * z;
-  sky(
-    c,
-    w,
-    h,
-    t,
-    chapter,
-    (s.room.part + clamp(follow.x / width, 0, 1)) / s.room.parts,
-  );
+  horizon(c, w, h, t, chapter, clamp(follow.x / width, 0, 1), follow.x);
+  mist(c, w, h, t, chapter);
   c.save();
   c.translate(x0, y0);
   c.scale(z, z);
@@ -448,25 +429,31 @@ export function playfield(
     if ((p.x + p.w) * z + x0 < -12 || p.x * z + x0 > w + 12) continue;
     terrain(c, p, s, t);
   }
-  const goal = s.tiles.at(-1);
-  beacon(c, width - 72, goal.y, t, s.lit, s.room.part === s.room.parts - 1);
-  s.room.pads?.forEach(([x, y], i) => {
-    const lit = s.lit || s.pressed[i];
-    oval(x, y - 2, 29, 7, lit ? honey : "#171634", honey, 2);
-    glow(x, y - 27, 29, lit ? "#fff58d9b" : "#25123ee3");
-    oval(x, y - 25, 11, 11, honey);
-    if (!lit) oval(x + 5, y - 30, 9.5, 9.5, "#393460");
+  s.room.stops.forEach((stop, i) => {
+    if (stop.x * z + x0 < -170 || stop.x * z + x0 > w + 170) return;
+    const last = i === s.room.stops.length - 1;
+    if (!marker(c, stop, t, i < s.checkpoint, last))
+      beacon(c, stop.x, stop.y, t, true, last);
   });
+  switches(c, s);
   s.room.stars.forEach(([x, y], i) => {
-    if (s.gems & (1 << i)) return;
+    if (s.gems & (1 << i) || x * z + x0 < -48 || x * z + x0 > w + 48) return;
     y += sin(t * 3 + i) * 4;
     glow(x, y, 38, "#ffb954e6");
-    sparkle(c, x, y, 18, "#af541e");
-    sparkle(c, x, y, 16, "#ffdf62");
-    sparkle(c, x, y, 9, "#fffcee");
-    if (i === s.room.key) oval(x, y, 24, 24, null, honey, 2.3);
+    if (relic(c, "star", x - 17, y - 17, 34, 32)) {
+      sparkle(c, x + 10, y - 9, 3 + sin(t * 4 + i) * 3, "#fffde1");
+    } else {
+      sparkle(c, x, y, 18, "#af541e");
+      sparkle(c, x, y, 16, "#ffdf62");
+      sparkle(c, x, y, 9, "#fffcee");
+    }
+    if (s.room.gates.some((g) => g.key === i))
+      oval(x, y, 24, 24, null, honey, 2.3);
   });
-  for (const v of hazards(s.room, s.t)) danger(c, v, t);
+  for (const v of hazards(s.room, s.t)) {
+    if (v.x * z + x0 < -155 || v.x * z + x0 > w + 155) continue;
+    if (!obstacle(c, v, t, s)) danger(c, v, t);
+  }
   const dist = Math.hypot(a.x - b.x, a.y - b.y);
   const apart = clamp(1 - dist / 54, 0, 1) * 23;
   const pos = s.players.map((p, i) => ({
@@ -478,12 +465,27 @@ export function playfield(
     const { x } = pos[i],
       y = p.y;
     if (p.floor >= 0) oval(x, y - 2, 21, 5, "#1c0b2a8e");
+    if (!reduced && Math.abs(p.vx) > 105) {
+      for (let j = 0; j < 5; j++) {
+        const age = (t * 2.35 + j * 0.2) % 1;
+        const tail = x - p.face * (12 + age * 41);
+        const top =
+          p.floor >= 0 ? y - 4 - sin(age * PI) * (4 + 2 * j) : y - 19 + age * 9;
+        sparkle(
+          c,
+          tail,
+          top,
+          3.5 * (1 - age),
+          j % 2 ? honey : characters[players[i].pick].color,
+        );
+      }
+    }
     glow(x, y - 28, 45, characters[players[i].pick].color + "52");
     friend(
       c,
       x,
       y - 1,
-      44,
+      41,
       players[i].pick,
       t + i,
       p.face,
@@ -509,5 +511,9 @@ export function playfield(
     }
   }
   c.restore();
+  if (s.reset > 0) {
+    c.fillStyle = "rgba(19,10,45," + 0.65 * sin((PI * s.reset) / 0.84) + ")";
+    c.fillRect(0, 0, w, h);
+  }
   labels(c, s, players, pos, emotes, clock, x0, y0, z, w, h, low);
 }

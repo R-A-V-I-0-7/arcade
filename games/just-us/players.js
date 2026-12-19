@@ -7,7 +7,7 @@ export const characters = [
   { name: "Plum", animal: "Fox", color: "#d4a3ff" },
 ];
 export const reactions = [
-  ["❤️", "Love"],
+  ["❤️", "Red heart"],
   ["😂", "Laugh"],
   ["🥺", "Please"],
   ["😘", "Kiss"],
@@ -15,6 +15,54 @@ export const reactions = [
   ["🥳", "Celebrate"],
   ["🫶", "Together"],
   ["👏", "Applause"],
+  ["😍", "Heart eyes"],
+  ["🥰", "Adore"],
+  ["💋", "Kisses"],
+  ["💞", "Soulmates"],
+  ["🤗", "Hug"],
+  ["🌹", "Rose"],
+  ["💕", "Hearts"],
+  ["💌", "Love letter"],
+  ["😄", "Smile"],
+  ["😁", "Grin"],
+  ["🤣", "Hysterical"],
+  ["🤩", "Starstruck"],
+  ["😎", "Cool"],
+  ["🥹", "Touched"],
+  ["😌", "Relief"],
+  ["🙌", "We did it"],
+  ["😢", "Sad"],
+  ["😭", "Crying"],
+  ["😔", "Disappointed"],
+  ["💔", "Heartbroken"],
+  ["😞", "Sorry"],
+  ["🫂", "Comfort"],
+  ["🥱", "Sleepy"],
+  ["😴", "Asleep"],
+  ["😤", "Frustrated"],
+  ["😡", "Angry"],
+  ["🤯", "Mind blown"],
+  ["😰", "Anxious"],
+  ["😨", "Scared"],
+  ["🫣", "Peeking"],
+  ["😳", "Blushing"],
+  ["😵‍💫", "Dizzy"],
+  ["😜", "Teasing"],
+  ["🤪", "Goofy"],
+  ["🙃", "Upside down"],
+  ["🫠", "Melting"],
+  ["🤭", "Giggle"],
+  ["🫡", "Salute"],
+  ["😏", "Smirk"],
+  ["🤔", "Thinking"],
+  ["👍", "Yes"],
+  ["👎", "No"],
+  ["✋", "Stop"],
+  ["🙏", "Thanks"],
+  ["💪", "Keep going"],
+  ["👀", "Look"],
+  ["⚠️", "Danger"],
+  ["🎉", "Party"],
 ];
 export function nickname(value) {
   if (typeof value !== "string") return "";
@@ -41,4 +89,38 @@ export function names(players) {
 }
 export function reaction(code) {
   return Number.isInteger(code) && code >= 0 && code < reactions.length;
+}
+
+export const moods = [
+  "Favorites",
+  "Love",
+  "Joy",
+  "Sad",
+  "Stress",
+  "Playful",
+  "Team",
+];
+export const phrases = [
+  "Wait for me!",
+  "Jump now!",
+  "I’ll hold it",
+  "Come here",
+  "Your turn",
+  "Ready?",
+  "Nice one!",
+  "Love you ♥",
+];
+export function message(text) {
+  if (typeof text !== "string") return "";
+  // Keep joiners for emoji and Indic scripts. Ignore control and bidi overrides.
+  return Array.from(
+    text
+      .slice(0, 320)
+      .replace(/[\p{Cc}\u200b\u202a-\u202e\u2066-\u2069]/gu, " ")
+      .replace(/\s+/gu, " ")
+      .trim(),
+  )
+    .slice(0, 80)
+    .join("")
+    .trim();
 }

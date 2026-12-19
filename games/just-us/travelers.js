@@ -1,5 +1,5 @@
 import { draw } from "../shared/arc.js";
-import { characters } from "./players.js?v=wish";
+import { characters } from "./players.js?v=lanterns";
 const { sin, cos, abs } = Math;
 export function heart(c, x, y, z, col) {
   c.save();
@@ -37,6 +37,10 @@ export function sparkle(c, x, y, r, col) {
     y - 0.22 * r,
   );
 }
+const portraits = new Image();
+portraits.src = new URL("friends.webp", import.meta.url);
+export const portraitsReady = () =>
+  portraits.complete && portraits.naturalWidth > 0;
 const coats = [
   ["#fffdf1", "#ffdfc8", "#e38e8e", "#bc3668"],
   ["#78dcdf", "#3285a3", "#203368", "#085f65"],
@@ -56,6 +60,33 @@ export function friend(
   air = false,
   cheer = false,
 ) {
+  if (portraitsReady()) {
+    const box = portraits.naturalWidth / 2;
+    const step = run * abs(sin(10 * t)),
+      size = r * (i === 0 ? 1.58 : 1.49);
+    const hop = air
+      ? 0
+      : step * 5 + (cheer ? abs(sin(8 * t)) * 7 : 0.85 * sin(3 * t));
+    c.save();
+    c.translate(x, y - hop);
+    c.scale(face, 1);
+    c.rotate(air ? -0.125 : run * 0.08 + 0.018 * sin(4 * t));
+    c.drawImage(
+      portraits,
+      box * (i % 2),
+      box * (i >> 1) + 2,
+      box,
+      box - 4,
+      -size * 0.55,
+      -size,
+      size,
+      size,
+    );
+    c.restore();
+    if (cheer)
+      heart(c, x + face * 0.48 * r, y - size * 0.72 - hop, 7, "#ff6591");
+    return;
+  }
   const { oval, line, box, grad, poly } = draw(c);
   const [light, mid, dark, trim] = coats[i],
     accent = characters[i].color,

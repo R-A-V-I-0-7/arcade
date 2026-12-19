@@ -10,15 +10,50 @@ export const widthOf = (room) => {
   const [x, , w] = room.tiles.at(-1);
   return x + w;
 };
+// Rendering and collision share a clock, including warning windows.
 export function hazards(room, t) {
-  return (room.hazards || []).map(({ x, y, kind }) => ({
-    x,
-    kind,
-    y:
-      kind === "wisp"
-        ? y - 89 - 78 * Math.sin(t * (1.72 + room.difficulty * 0.12) + x)
-        : y - 11,
-  }));
+  const level = room.difficulty || 0;
+  return (room.hazards || []).map(({ x, y, kind, lock }) => {
+    const speed = 1.72 + level * 0.12;
+    if (kind === "wisp")
+      return { kind, x, y: y - 89 - 78 * sin(t * speed + x) };
+    if (kind === "jet") {
+      const period = 4.3 - 0.105 * level;
+      const phase = (t + x * 0.007) % period;
+      const height =
+        phase < 1.15 ? min(1, phase * 6, (1.15 - phase) * 5) * 155 : 0;
+      return {
+        kind,
+        x,
+        y,
+        height,
+        warn: clamp(1 - (period - phase) / 0.86, 0, 1),
+      };
+    }
+    if (kind === "pendulum") {
+      const angle = sin(t * (1.92 + level * 0.116) + x) * 0.84;
+      return {
+        kind,
+        x: x + 124 * sin(angle),
+        y: y - 149 + 124 * Math.cos(angle),
+        pivot: [x, y - 149],
+      };
+    }
+    if (kind === "roller")
+      return { kind, x: x + 54 * sin(t * speed + x), y: y - 17 };
+    if (kind === "beam") return { kind, x, y, lock };
+    return { kind, x, y: y - 11 };
+  });
+}
+export function pulse(tile, t) {
+  const phase = (t + tile.id * 0.31) % 4;
+  return phase < 2.81 ? (2.81 - phase) / 2.81 : -(4 - phase) / 1.19;
+}
+export function unlocked(s, id) {
+  return id === undefined ? s.lit : !!(s.open & (1 << id));
+}
+export function beamOn(s, h) {
+  return !unlocked(s, h.lock) && !s.switches[h.lock]?.[0];
 }
 export function islands(room, t) {
   return room.tiles.map(([x, y, w, type, range = 0, rate = 1], id) => {
@@ -41,6 +76,12 @@ export function start(room) {
     ice: {},
     lit: !room.pads && room.key === undefined,
     pressed: [],
+    checkpoint: 0,
+    open: 0,
+    switches: [],
+    heldTile: -1,
+    graceTile: -1,
+    graceUntil: 0,
     gems: 0,
     drops: 0,
     reset: 0,
@@ -61,8 +102,12 @@ export function start(room) {
   };
 }
 const supports = (p, t) => p.x >= t.x - 6 && p.x <= t.x + t.w + 6;
+export const protectedStep = (s, id) =>
+  s.heldTile === id || (s.graceTile === id && s.t < s.graceUntil);
 export const solid = (s, t) =>
-  (t.type !== "bridge" || s.lit) && !s.ice[t.id]?.gone;
+  (t.type !== "bridge" || unlocked(s, s.room.tiles[t.id][6])) &&
+  (t.type !== "phase" || protectedStep(s, t.id) || pulse(t, s.t) > 0) &&
+  !s.ice[t.id]?.gone;
 function chill(s, soloSlot) {
   for (const tile of s.tiles) {
     if (tile.type !== "ice") continue;
@@ -96,7 +141,23 @@ function hit(s) {
       if (p.climb) continue;
       const dx = abs(p.x - hazard.x),
         dy = abs(p.y - 20 - hazard.y);
-      if (hazard.kind === "thorn" ? dx < 34 && dy < 27 : dx < 22 && dy < 31)
+      if (hazard.kind === "jet" || hazard.kind === "beam") {
+        const height =
+          hazard.kind === "beam"
+            ? beamOn(s, hazard)
+              ? 184
+              : 0
+            : hazard.height;
+        if (
+          height > 6 &&
+          dx < (hazard.kind === "beam" ? 14 : 26) &&
+          p.y > hazard.y - height &&
+          p.y < hazard.y + 37
+        )
+          return hazard;
+      } else if (
+        hazard.kind === "thorn" ? dx < 34 && dy < 27 : dx < 25 && dy < 32
+      )
         return hazard;
     }
   }
@@ -216,22 +277,85 @@ function constrain(s, previous) {
     } else if (!supports(p, s.tiles[p.floor])) p.floor = -1;
   }
 }
+export function respawn(s) {
+  const { drops, gems, lit, open, checkpoint } = s;
+  Object.assign(s, start(s.room), { drops, gems, lit, open, checkpoint });
+  if (checkpoint) {
+    const stop = s.room.stops[checkpoint - 1];
+    s.players.forEach((p, i) =>
+      Object.assign(p, {
+        x: stop.x - 34 + i * 68,
+        y: stop.y,
+        floor: stop.floor,
+      }),
+    );
+  }
+  emit(s, "return", s.players[0]);
+}
+function updateGates(s) {
+  s.room.gates.forEach(({ kind, key, pads }, id) => {
+    if (unlocked(s, id)) return;
+    const pressed = pads?.map(([x, y], i) =>
+      s.players.some(
+        (p, slot) =>
+          (kind !== "duet" || slot === i) &&
+          p.floor >= 0 &&
+          abs(p.x - x) < 31 &&
+          abs(p.y - y) < 6,
+      ),
+    );
+    s.switches[id] = pressed;
+    if (kind === "star" ? s.gems & (1 << key) : pressed.every(Boolean)) {
+      s.open |= 1 << id;
+      emit(s, "bridge", s.players[0]);
+    }
+  });
+}
+function advance(s) {
+  const stops = s.room.stops,
+    next = stops[s.checkpoint];
+  const need = (1 << next.locks) - 1;
+  if ((s.open & need) !== need) return;
+  const last = s.checkpoint === stops.length - 1;
+  if (!s.players.every((p) => p.floor >= next.floor && p.x >= next.x - 60))
+    return;
+  if (last) {
+    s.won = true;
+    emit(s, "win", next);
+  } else {
+    s.checkpoint++;
+    emit(s, "checkpoint", next);
+  }
+}
 export function step(s, input = [], soloSlot = -1) {
   if (s.won) return;
   s.t += DT;
   if (s.reset > 0) {
     if ((s.reset -= DT) <= 0) {
-      const { drops, gems, lit } = s;
-      Object.assign(s, start(s.room), { drops, gems, lit });
+      respawn(s);
     }
     return;
   }
   const prev = s.tiles,
     px = s.players.map((p) => p.x);
   s.tiles = islands(s.room, s.t);
+  const waiting = soloSlot >= 0 ? s.players[1 - soloSlot].floor : -1;
+  if (
+    s.heldTile >= 0 &&
+    waiting !== s.heldTile &&
+    s.tiles[s.heldTile].type === "phase"
+  ) {
+    s.graceTile = s.heldTile;
+    s.graceUntil = s.t + 0.65;
+  }
+  s.heldTile = waiting;
+  for (const p of s.players) {
+    if (p.floor >= 0 && !solid(s, s.tiles[p.floor])) p.floor = -1;
+  }
   for (let i = 0; i < 2; i++) integrate(s, i, input[i], prev);
   constrain(s, px);
   chill(s, soloSlot);
+  if (s.room.gates) updateGates(s);
   const contact = hit(s);
   if (contact) {
     s.drops++;
@@ -268,6 +392,10 @@ export function step(s, input = [], soloSlot = -1) {
       emit(s, "star", { x, y });
     }
   });
+  if (s.room.stops) {
+    advance(s);
+    return;
+  }
   if (!s.lit && s.room.key !== undefined && s.gems & (1 << s.room.key)) {
     s.lit = true;
     emit(s, "bridge", s.players[0]);
