@@ -1,5 +1,5 @@
 import * as T from "./three.js";
-import { center, slope, distance } from "./physics.js";
+import { center, slope, distance } from "./physics.js?infinite=1";
 import { random } from "../shared/art.js";
 const cube = new T.BoxGeometry(),
   flat = new T.PlaneGeometry();
@@ -393,9 +393,13 @@ export function world(canvas) {
     batch.frustumCulled = false;
     scene.add(batch);
   }
-  let chunk = -1;
+  // The window length is a multiple of both the road texture (36 m) and
+  // the spacing between city blocks (14 m). Keep WebGL coordinates local.
+  const windowLength = 504;
+  let chunk = -1,
+    origin = 0;
   function block(batch, x, y, z, w, h, d, rot = 0) {
-    tmp.position.set(x, y, -z);
+    tmp.position.set(x, y, origin - z);
     tmp.rotation.set(rot, 0, 0);
     tmp.scale.set(w, h, d);
     tmp.updateMatrix();
@@ -461,23 +465,26 @@ export function world(canvas) {
     scene.add(city);
     route = r;
     chunk = -999;
-    const [left, right, haze] =
-      theme[r.name === "Marina" ? 0 : r.name === "Skyway" ? 1 : 2];
-    cyan.color.set(left);
-    rose.color.set(right);
-    scene.fog.color.set(haze);
-    reflections[0].material.color.set(left);
-    reflections[1].material.color.set(right);
-    neon.color.set(left);
-    pink.color.set(right);
-    const band = (m, x, w, y) =>
-      city.add(strip(m, r.bend, -40, r.length + 260, x, w, y));
+    origin = 0;
+    if (!r.infinite)
+      palette(r.name === "Marina" ? 0 : r.name === "Skyway" ? 1 : 2);
+    const end = (r.infinite ? windowLength : r.length) + 260;
+    const band = (m, x, w, y) => {
+      const mesh = strip(m, r.bend, -40, end, x, w, y);
+      if (r.infinite) {
+        mesh.userData.offset = x;
+        mesh.userData.halfWidth = w / 2;
+        mesh.frustumCulled = false;
+      }
+      city.add(mesh);
+    };
     band(asphalt, 0, 18, 0);
     for (const side of [-1, 1]) {
       band(rail, side * 10, 3, 0.08);
       band(side === 1 ? rose : cyan, side * 8.62, 0.18, 0.115);
       band(side === 1 ? rose : cyan, side * 8.97, 0.08, 0.125);
     }
+    if (r.infinite) return;
     const fx = center(r.length, r.bend);
     box(city, cyan, fx, 6.2, -r.length, 18, 0.34, 0.5);
     for (let side of [-1, 1])
@@ -494,6 +501,38 @@ export function world(canvas) {
         1,
       );
   }
+  const colors = theme.map((set) => set.map((hex) => new T.Color(hex)));
+  function palette(id, blend = 0) {
+    const target = colors[id],
+      next = colors[(id + 1) % colors.length];
+    cyan.color.copy(target[0]).lerp(next[0], blend);
+    rose.color.copy(target[1]).lerp(next[1], blend);
+    scene.fog.color.copy(target[2]).lerp(next[2], blend);
+    reflections[0].material.color.copy(cyan.color);
+    reflections[1].material.color.copy(rose.color);
+    neon.color.copy(cyan.color);
+    pink.color.copy(rose.color);
+  }
+  function followRoad(z) {
+    const km = Math.floor(z / 1000);
+    palette(km % colors.length, Math.max(0, ((z % 1000) - 850) / 150));
+    const next = Math.floor(z / windowLength) * windowLength;
+    if (origin === next) return;
+    // Reuse all seven strips. Only their lateral coordinates change.
+    for (const mesh of city.children) {
+      const pos = mesh.geometry.attributes.position;
+      const { offset, halfWidth } = mesh.userData;
+      for (let i = 0; i < pos.count; i += 2) {
+        const x = center(next - pos.getZ(i), route.bend) + offset;
+        pos.setX(i, x - halfWidth);
+        pos.setX(i + 1, x + halfWidth);
+      }
+      pos.needsUpdate = true;
+    }
+    for (const puff of smoke) puff.position.z += next - origin;
+    origin = next;
+    chunk = -999;
+  }
   function resize() {
     const w = innerWidth,
       h = innerHeight;
@@ -507,8 +546,10 @@ export function world(canvas) {
   window.addEventListener("resize", resize);
   function draw(s, options, garage, time) {
     if (s.route !== route) build(s.route);
+    if (s.route.infinite) followRoad(s.z);
     const b = s.route.bend,
       z = s.z,
+      localZ = z - origin,
       x = center(z, b) + s.x,
       yaw = -Math.atan(slope(z, b)),
       angled = s.sliding ? 0.045 : 0.016;
@@ -525,7 +566,7 @@ export function world(canvas) {
         puff.position.set(
           x + side * 0.95 - Math.sin(-yaw) * 1.5,
           0.25,
-          1.58 - z,
+          1.58 - localZ,
         );
         puff.visible = true;
       }
@@ -541,13 +582,13 @@ export function world(canvas) {
       puff.scale.setScalar(0.55 + 1.9 * k);
       puff.material.opacity = 0.62 * (1 - k);
     }
-    hero.position.set(x, 0, -z);
+    hero.position.set(x, 0, -localZ);
     hero.rotation.set(0, yaw - s.v * angled, -s.v * 0.006);
     hero.userData.paint.color.set(options.color);
     hero.userData.stripes.visible = options.stripes;
     hero.userData.wing.visible = options.wing;
-    neon.position.set(x - 3, 2.6, -z + 1);
-    pink.position.set(x + 3, 2.3, -z - 1);
+    neon.position.set(x - 3, 2.6, -localZ + 1);
+    pink.position.set(x + 3, 2.3, -localZ - 1);
     neon.intensity = s.using ? 130 : 55 + 22 * Math.sin(z * 0.43 + time);
     pink.intensity = 64 + 30 * Math.cos(z * 0.45 + time);
     const seen = s.cars.filter(
@@ -561,12 +602,14 @@ export function world(canvas) {
       if (a.touched && s.shield > 0 && Math.floor(time * 12) % 2 === 0)
         obj.visible = false;
       let p = distance(a, s.elapsed);
-      obj.position.set(center(p, b) + a.x, 0, -p);
+      obj.position.set(center(p, b) + a.x, 0, origin - p);
       obj.rotation.y = -Math.atan(slope(p, b));
       obj.userData.paint.color.set(
         a.rival
           ? "#ffab08"
-          : ["#ee3156", "#7962ef", "#d4def7", "#19c2a6"][s.cars.indexOf(a) % 4],
+          : ["#ee3156", "#7962ef", "#d4def7", "#19c2a6"][
+              a.paint ?? s.cars.indexOf(a) % 4
+            ],
       );
     });
     const portrait = camera.aspect <= 1;
@@ -579,13 +622,13 @@ export function world(canvas) {
       camera.position.set(
         x + Math.sin(orbit) * r,
         1.95 + 0.24 * Math.cos(time * 0.7),
-        -z + Math.cos(orbit) * r,
+        -localZ + Math.cos(orbit) * r,
       );
       const shift = portrait ? 0 : r * camera.aspect * 0.211;
       camera.lookAt(
         x - Math.cos(orbit) * shift,
         portrait ? 0.65 - r * 0.23 : 0.72,
-        -z + Math.sin(orbit) * shift,
+        -localZ + Math.sin(orbit) * shift,
       );
     } else {
       const d = portrait ? 8.3 : 7.15,
@@ -593,12 +636,12 @@ export function world(canvas) {
       camera.position.set(
         center(z - d, b) + s.x * 0.95 + shake,
         portrait ? 3.62 : 2.92,
-        -z + d + (s.using ? 0.64 : 0),
+        -localZ + d + (s.using ? 0.64 : 0),
       );
       camera.lookAt(
         center(z + 10, b) + s.x * 0.72,
         portrait ? -1.5 : -0.33,
-        -z - 10,
+        -localZ - 10,
       );
     }
     renderer.render(scene, camera);

@@ -1,7 +1,10 @@
 import { tilt, steering } from "../shared/tilt.js";
 const name = document.body.className;
 const motion = tilt(name);
-const game = await import("../" + name + "/game.js");
+const game = await import("../" + name + "/game.js?infinite=1");
+const picker = game.startInfinite
+  ? (await import("./endurance.js")).modePicker(name, intro)
+  : null;
 const $ = (s) => document.querySelector(s),
   canvas = $("canvas"),
   ctx = canvas.getContext("2d");
@@ -50,7 +53,9 @@ function engine() {
     !sound || mode !== "play"
       ? 0
       : name === "powder"
-        ? 0.17 + Math.abs(state.v) * 0.043
+        ? 0.17 +
+          Math.abs(state.v) * 0.043 +
+          (state.infinite ? Math.min(0.48, (state.speed - 11) * 0.02) : 0)
         : state.flame
           ? 1
           : state.jet
@@ -101,6 +106,21 @@ function updateKeys() {
   for (let el of $("#keys").children)
     el.classList.toggle("held", [...pressed.values()].includes(el.id));
 }
+function saveDistance() {
+  if (state?.infinite) picker.save(state.z);
+}
+window.addEventListener("pagehide", saveDistance);
+function intro() {
+  level = 1;
+  state = game.start(level);
+  panel(
+    "intro",
+    game.title,
+    picker?.infinite ? game.infiniteInfo : game.info,
+    picker?.infinite ? "Start infinite" : game.action,
+  );
+}
+if (picker) $("#modes").onclick = intro;
 function panel(next, title = "", info = "", action = "") {
   mode = next;
   engine();
@@ -111,9 +131,16 @@ function panel(next, title = "", info = "", action = "") {
   $("#panel").hidden = play;
   $("#rules").hidden = next !== "paused";
   $("#panel").querySelector(".exit-link").hidden = next === "intro";
+  if (picker) {
+    if (next === "lost" || next === "paused") saveDistance();
+    $(".mode-picker").hidden = next !== "intro";
+    $("#modes").hidden = !["paused", "lost", "win"].includes(next);
+    $("#hud").classList.toggle("infinite", play && picker.infinite);
+  }
   $("#panel").scrollTop = 0;
-  $("small").textContent =
-    game.label + "  /  " + level + " of 3" + (best ? " · Best " + best : "");
+  $("small").textContent = picker?.infinite
+    ? "Infinite  /  " + picker.best
+    : game.label + "  /  " + level + " of 3" + (best ? " · Best " + best : "");
   $("h1").textContent = title;
   $("p").textContent = info;
   $("#launch").textContent = action;
@@ -128,11 +155,17 @@ $("#rules").onclick = () => {
     name === "powder"
       ? "You can also use A/D or tilt your phone. Aim near the center of each gate for a higher score."
       : "Use W or Space for thrust. A/D or tilt also steer. Both thrust and steering use fuel.";
-  panel("guide", "How to play", game.info + " " + extra, "Resume");
+  const rules = picker?.infinite
+    ? "Steer with the arrows, A/D, touch or tilt. " +
+      game.infiniteInfo +
+      " The yellow bar fills before each speed increase. Your longest distance wins."
+    : game.info + " " + extra;
+  panel("guide", "How to play", rules, "Resume");
 };
 $("#launch").onclick = () => {
   if (mode === "win") level = level === 3 ? 1 : level + 1;
-  if (mode !== "paused" && mode !== "guide") state = game.start(level);
+  if (mode !== "paused" && mode !== "guide")
+    state = picker?.infinite ? game.startInfinite() : game.start(level);
   panel("play");
   acc = 0;
   tone(480);
@@ -176,8 +209,7 @@ document.onvisibilitychange = () => {
 };
 window.onresize = resize;
 resize();
-state = game.start(1);
-panel("intro", game.title, game.info, game.action);
+intro();
 function frame(t) {
   let dt = Math.min(0.1, (t - previous) / 1000);
   previous = t;
@@ -206,7 +238,16 @@ function frame(t) {
         );
       }
     }
-    if (mode === "play") $("#hud").textContent = game.hud(state);
+    if (mode === "play") {
+      const hud = $("#hud"),
+        status = game.hud(state);
+      if (hud.textContent !== status) hud.textContent = status;
+      if (state.infinite)
+        hud.style.setProperty(
+          "--ramp",
+          (state.age % game.speedInterval) / game.speedInterval,
+        );
+    }
   }
   engine();
   game.draw(ctx, innerWidth, innerHeight, state, elapsed, mode === "intro");

@@ -12,6 +12,9 @@ export function start(level) {
     z: 34 + i * (29 - level),
     x: i === 0 ? 0 : Math.sin(i * 1.63 + level) * 3.1 + (rnd() - 0.5) * 1.7,
   }));
+  return initialState(level, gates);
+}
+function initialState(level, gates) {
   return {
     level,
     gates,
@@ -28,8 +31,57 @@ export function start(level) {
     trail: [],
   };
 }
+export const speedInterval = 12;
+export const infiniteInfo = `Carve between the flags. Speed rises every ${speedInterval} seconds. Three misses end the run.`;
+
+// A short queue keeps the next gate visible even during long descents.
+function nextGate(s) {
+  const last = s.gates.at(-1);
+  const roll = s.random();
+  // Alternate slaloms and sweeping turns. Leave time to change direction
+  // at higher speeds, even when the turn reverses across the slope.
+  const sign = Math.sign(last.x) || 1;
+  const target =
+    roll < 0.7 ? -sign * (1.8 + s.random() * 2.2) : (s.random() - 0.5) * 8;
+  const dx = Math.max(-4.9, Math.min(4.9, target - last.x));
+  const gap = Math.max(
+    26 + 5 * s.random(),
+    s.speed * (0.84 + 0.045 * Math.abs(dx)),
+  );
+  s.gates.push({ z: last.z + gap, x: last.x + dx });
+}
+
+export function startInfinite(
+  seed = 1 + Math.floor(Math.random() * 2147483646),
+) {
+  const s = {
+    ...initialState(1, [{ z: 34, x: 0 }]),
+    infinite: true,
+    age: 0,
+    random: random(seed),
+    speedUp: 0,
+    wide: 2.05,
+  };
+  while (s.gates.length < 7) nextGate(s);
+  return s;
+}
+
+function accelerate(s, dt) {
+  const before = Math.floor(s.age / speedInterval);
+  s.age += dt;
+  const tier = Math.floor(s.age / speedInterval);
+  s.speedUp = tier > before ? 1.6 : Math.max(0, s.speedUp - dt);
+  // Ease into each new speed over two seconds. Gains taper but never stop.
+  const phase = Math.min(1, (s.age % speedInterval) / 2);
+  const progress = Math.max(0, tier - 1 + phase * phase * (3 - 2 * phase));
+  s.speed = Math.min(16, 11 + s.age * 0.72) + 12 * Math.log1p(progress / 6);
+}
+const upcoming = (s) => s.gates[s.infinite ? 0 : s.index];
+
 export function step(s, steer, burn, dt, tone = () => {}) {
-  s.speed = Math.min(14 + s.level * 2, s.speed + dt * 0.72);
+  if (s.result) return s.result;
+  if (s.infinite) accelerate(s, dt);
+  else s.speed = Math.min(14 + s.level * 2, s.speed + dt * 0.72);
   s.v += (steer * 8 - s.v) * dt * 3.8;
   s.x = Math.max(-7, Math.min(7, s.x + s.v * dt));
   s.z += s.speed * dt;
@@ -37,20 +89,40 @@ export function step(s, steer, burn, dt, tone = () => {}) {
   if (!s.trail.length || s.z - s.trail.at(-1).z > 0.25)
     s.trail.push({ x: s.x, z: s.z });
   if (s.trail.length > 36) s.trail.shift();
-  const gate = s.gates[s.index];
+  const gate = upcoming(s);
   if (s.z >= gate.z) {
     const delta = Math.abs(s.x - gate.x);
     if (delta <= s.wide) {
       s.combo++;
       s.score += 100 + 10 * s.combo + Math.round(50 * (1 - delta / s.wide));
-      tone(530 + 30 * s.combo);
+      tone(530 + 30 * Math.min(s.combo, 18));
     } else {
       s.combo = 0;
       s.missed++;
       tone(138);
     }
-    s.flash = 0.68;
+    s.flash = s.infinite ? Math.min(0.55, 10 / s.speed) : 0.68;
     s.index++;
+    if (s.infinite) {
+      s.previousGate = s.gates.shift();
+      nextGate(s);
+      if (s.missed === 3) {
+        s.result = {
+          win: false,
+          reason:
+            Math.floor(s.z) +
+            " m · " +
+            (s.index - s.missed) +
+            " gates cleared · " +
+            s.score +
+            " pts\nTop speed " +
+            Math.round(s.speed * 3.6) +
+            " km/h · Three misses",
+        };
+        return s.result;
+      }
+      return;
+    }
     if (s.missed >= 3)
       return {
         win: false,
@@ -75,17 +147,19 @@ export function step(s, steer, burn, dt, tone = () => {}) {
   }
 }
 export const hud = (s) =>
-  "GATE " +
-  (s.index + 1) +
-  "/" +
-  s.gates.length +
-  "   ·   " +
-  Math.round(s.speed * 3.6) +
-  " KM/H   ·   " +
-  (3 - s.missed) +
-  " ♥  ·  " +
-  s.score +
-  " PT";
+  s.infinite
+    ? `∞  ${Math.floor(s.z)} M  ·  ${Math.round(s.speed * 3.6)} KM/H  ·  ${3 - s.missed} ♥`
+    : "GATE " +
+      (s.index + 1) +
+      "/" +
+      s.gates.length +
+      "   ·   " +
+      Math.round(s.speed * 3.6) +
+      " KM/H   ·   " +
+      (3 - s.missed) +
+      " ♥  ·  " +
+      s.score +
+      " PT";
 let mountain;
 function peaks(w, h) {
   const canvas = document.createElement("canvas");
@@ -220,8 +294,9 @@ function skier(c, x, y, k, lean, t) {
 }
 export function draw(c, w, h, s, t, intro) {
   const { poly, line, oval, sky } = art(c),
-    horizon = h * 0.34,
-    focus = intro ? 0.55 : 0.68;
+    compact = intro && w <= h ? Math.min(1, Math.max(0, (805 - h) / 225)) : 0,
+    horizon = h * (0.34 - 0.093 * compact),
+    focus = intro ? 0.55 - 0.165 * compact : 0.68;
   if (
     !mountain ||
     mountain.width !== Math.ceil(w + 120) ||
@@ -232,7 +307,7 @@ export function draw(c, w, h, s, t, intro) {
   c.fillStyle = sky(h, "#d5edff", "#f5fcff", "#b1d2ef");
   c.fillRect(0, horizon, w, h);
   const f = Math.min(h * 0.42, w * 0.6),
-    Y = (focus - 0.34) * h * 9;
+    Y = (focus * h - horizon) * 9;
   const project = (x, z) => {
     let zc = z - s.z + 9;
     return [w / 2 + ((x - s.x) * f) / zc, horizon + Y / zc, f / zc];
@@ -283,6 +358,7 @@ export function draw(c, w, h, s, t, intro) {
           tree: i + 6,
         });
     }
+  if (s.previousGate?.z > s.z - 6) items.push(s.previousGate);
   for (let gate of s.gates)
     if (gate.z > s.z - 6 && gate.z < s.z + 125) items.push(gate);
   for (let obj of items.sort((a, b) => b.z - a.z)) {
@@ -337,8 +413,8 @@ export function draw(c, w, h, s, t, intro) {
       scale * (1 - p) * 2.7,
     );
   }
-  if (!intro && s.index < s.gates.length) {
-    let gate = s.gates[s.index],
+  if (!intro && !s.result && upcoming(s)) {
+    let gate = upcoming(s),
       gap = gate.x - s.x;
     c.fillStyle = "#123255";
     c.textAlign = "center";
@@ -354,5 +430,27 @@ export function draw(c, w, h, s, t, intro) {
             ? "◀  LEFT"
             : "RIGHT  ▶";
     c.fillText(text, w / 2, h * 0.795);
+    if (s.infinite) {
+      const y = h * 0.795 + (h < 520 ? 18 : 22);
+      c.font = "bold 12px system-ui";
+      c.fillText(
+        s.score + " PT  ·  " + (s.index - s.missed) + " GATES",
+        w / 2,
+        y,
+      );
+      if (s.speedUp > 0) {
+        c.save();
+        c.globalAlpha = Math.min(1, s.speedUp * 3);
+        const top = h * 0.24;
+        c.fillStyle = "#0c244de0";
+        c.beginPath();
+        c.roundRect(w / 2 - 67, top - 16, 134, 32, 16);
+        c.fill();
+        c.fillStyle = "#ffda63";
+        c.font = "bold 15px system-ui";
+        c.fillText("↑  SPEED UP", w / 2, top + 5);
+        c.restore();
+      }
+    }
   }
 }

@@ -381,3 +381,33 @@ dialog #rules {
     padding: 11px;
   }
 }
+#garage .mode-picker {
+  margin-block: 0;
+}
+#garage #start {
+  white-space: nowrap;
+}
+@media (max-height: 640px) and (orientation: landscape) {
+  #garage .mode-picker {
+    margin-top: 5px;
+  }
+  #garage {
+    top: max(60px, 56% - 145px);
+    bottom: 4px;
+    transform: none;
+    overflow-y: auto;
+  }
+  #garage,
+  #garage * {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+@media (max-width: 385px) {
+  #garage #start,
+  #garage #help {
+    padding-inline: 13px;
+  }
+  #time {
+    font-size: 25px;
+  }
+}

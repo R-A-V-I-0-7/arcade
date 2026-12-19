@@ -5,8 +5,9 @@
     content="width=device-width, initial-scale=1,viewport-fit=cover"
   />
   <title>Afterglow · Arcade</title
-  ><link rel="stylesheet" href="style.css?menu=1" />
+  ><link rel="stylesheet" href="style.css?infinite=1" />
   <link rel="stylesheet" href="../shared/exit.css" />
+  <link rel="stylesheet" href="../shared/endurance.css" />
   <body>
     <canvas></canvas>
     <header>
@@ -29,6 +30,14 @@
       <small>01 / NIGHT RACING</small>
       <h1>AFTER<span>GLOW</span></h1>
       <p>Beat the clock. Outrun the gold car for first place.</p>
+      <div class="mode-picker" role="group" aria-label="Game mode">
+        <button type="button" id="standard" aria-pressed="true">Race</button>
+        <button type="button" id="infinite" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 30 18">
+            <path d="M15 9C10 0 2 1 2 9s8 9 13 0 13-8 13 0-8 9-13 0Z" /></svg
+          >Infinite
+        </button>
+      </div>
       <div class="row" id="route">
         <button id="prev" aria-label="Previous course">‹</button><b></b
         ><button id="next" aria-label="Next course">›</button>
@@ -72,6 +81,6 @@
         >Close game</a
       >
     </dialog>
-    <script type="module" src="main.js?menu=1"></script>
+    <script type="module" src="main.js?infinite=1"></script>
   </body>
 </html>

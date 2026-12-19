@@ -231,3 +231,80 @@ small,
     margin: 10px auto;
   }
 }
+.powder #panel small {
+  display: block;
+}
+.powder #panel .mode-picker {
+  margin: 5px auto;
+}
+.powder #hud.infinite {
+  background: #0a244fc9;
+  border: 1px solid #abc9ee80;
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 5px 13px 0;
+  line-height: 1.6;
+}
+#hud.infinite:after {
+  content: "";
+  display: block;
+  height: 4px;
+  margin: 5px -13px 0;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--ramp, 0));
+}
+.powder #modes {
+  margin: 6px 2px;
+}
+@media (max-height: 520px) {
+  .powder #panel {
+    max-height: calc(100dvh - 64px);
+  }
+  .powder #panel small {
+    font-size: 10px;
+  }
+  .powder #panel h1 {
+    margin: 2px 0;
+  }
+  .powder #panel .exit-link {
+    margin-top: 0;
+  }
+  .powder #panel .mode-picker {
+    margin: 1px auto;
+  }
+}
+@media (max-width: 380px) {
+  .powder #rules,
+  .powder #modes {
+    padding: 10px;
+    font-size: 12px;
+    display: inline-flex;
+  }
+  .powder #launch {
+    padding-inline: 19px;
+  }
+}
+@media (orientation: landscape) and (min-width: 560px) {
+  .powder #panel:has(.mode-picker:not([hidden])) {
+    align-self: flex-start;
+    width: min(40vw, 455px);
+    margin-block: auto;
+  }
+  .powder .mode-picker button {
+    min-width: min(16vw, 110px);
+    padding-inline: 8px;
+  }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  .powder #panel {
+    padding: 11px 13px;
+  }
+  .powder #panel p {
+    font-size: 13px;
+    margin: 4px auto 10px;
+  }
+  .powder #launch {
+    padding-block: 10px;
+  }
+}

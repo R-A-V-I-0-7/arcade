@@ -1,4 +1,4 @@
-import { guideMarkup } from "./games/shared/guides.js";
+import { guideMarkup } from "./games/shared/guides.js?infinite=1";
 const $ = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const hero = $(".hero"),

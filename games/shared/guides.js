@@ -3,7 +3,11 @@ export const guides = {
   afterglow: [
     [
       "Steer",
-      "The car accelerates automatically. Use the left and right buttons, A/D, arrow keys or Tilt. Beat the clock and finish ahead of the gold car.",
+      "The car accelerates automatically. Use the left and right buttons, A/D, arrow keys or Tilt.",
+    ],
+    [
+      "Modes",
+      "In Race, beat the clock and the gold car. In Infinite, go for distance as traffic gets heavier. Three hits against cars or barriers end the run.",
     ],
     [
       "Drift",

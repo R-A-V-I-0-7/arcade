@@ -1,8 +1,15 @@
-import { guideMarkup } from "../shared/guides.js";
+import { guideMarkup } from "../shared/guides.js?infinite=1";
+import { modePicker } from "../shared/endurance.js";
 import { tilt, steering } from "../shared/tilt.js";
 const motion = tilt("afterglow");
-import { race, routes, step, distance } from "./physics.js";
-import { world } from "./world.js";
+import {
+  race,
+  infiniteRace,
+  routes,
+  step,
+  distance,
+} from "./physics.js?infinite=1";
+import { world } from "./world.js?infinite=1";
 const $ = (s) => document.querySelector(s),
   dialog = $("dialog");
 const paints = {
@@ -23,7 +30,10 @@ try {
   const saved = JSON.parse(localStorage.afterglow);
   if (saved && routes[saved.route] && Array.isArray(saved.bests)) prefs = saved;
 } catch {}
-let s = race(prefs.route),
+const picker = modePicker("afterglow", () => view("garage"));
+const newRace = () => (picker.infinite ? infiniteRace() : race(prefs.route));
+const raceInfo = $("#garage p").textContent;
+let s = newRace(),
   mode = "garage",
   last = 0,
   t = 0,
@@ -46,20 +56,29 @@ function save() {
   } catch {}
 }
 function garage() {
-  $("#route b").textContent =
-    prefs.route +
-    1 +
-    " / " +
-    s.route.name +
-    " · " +
-    s.route.length / 1000 +
-    " km";
-  $("#record").textContent =
-    s.route.time +
-    "s limit  ·  " +
-    (prefs.bests[prefs.route]
-      ? "Best " + prefs.bests[prefs.route] + "s"
-      : "No time yet");
+  $("#route").hidden = picker.infinite;
+  $("#start").textContent = picker.infinite ? "Start infinite" : "Race now →";
+  $("#garage p").textContent = picker.infinite
+    ? "Dodge traffic for as long as you can. Three hits end your drive."
+    : raceInfo;
+  if (picker.infinite) {
+    $("#record").textContent = "No clock · 3 lives · " + picker.best;
+  } else {
+    $("#route b").textContent =
+      prefs.route +
+      1 +
+      " / " +
+      s.route.name +
+      " · " +
+      s.route.length / 1000 +
+      " km";
+    $("#record").textContent =
+      s.route.time +
+      "s limit  ·  " +
+      (prefs.bests[prefs.route]
+        ? "Best " + prefs.bests[prefs.route] + "s"
+        : "No time yet");
+  }
   $("#wing").textContent = "Wing " + (prefs.wing ? "on" : "off");
   $("#stripe").textContent = "Stripes " + (prefs.stripes ? "on" : "off");
   for (const b of $("#colors").children)
@@ -83,7 +102,7 @@ for (let [id, dir] of [
 ])
   $("#" + id).onclick = () => {
     prefs.route = (prefs.route + dir + routes.length) % routes.length;
-    s = race(prefs.route);
+    s = newRace();
     garage();
   };
 $("#wing").onclick = () => {
@@ -148,7 +167,7 @@ function view(next) {
   $("#garage").hidden = !menu;
   $("#hud").hidden = $("#tracker").hidden = $("#pause").hidden = menu;
   if (menu) {
-    s = race(prefs.route);
+    s = newRace();
     garage();
   }
   if (mode === "race") document.activeElement.blur();
@@ -166,16 +185,29 @@ function modal(title, text, button, action) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
+window.addEventListener("pagehide", () => picker.save(s.z));
 function begin() {
-  s = race(prefs.route);
+  $("progress").setAttribute(
+    "aria-label",
+    picker.infinite ? "Progress to next kilometre" : "Course progress",
+  );
+  s = newRace();
   view("race");
 }
 function pause() {
   if (mode !== "race") return;
+  picker.save(s.z);
   view("pause");
   modal(
     "Paused",
-    "Auto throttle is on. Hold Drift while turning to slide, or by itself to brake. Use nitro on straights.",
+    picker.infinite
+      ? Math.floor(s.z) +
+          " m · " +
+          picker.best +
+          " · " +
+          s.hits +
+          " of 3 hits. Watch for heavier traffic ahead."
+      : "Auto throttle is on. Hold Drift while turning to slide, or by itself to brake. Use nitro on straights.",
     "Resume",
     () => view("race"),
   );
@@ -228,6 +260,21 @@ for (const b of document.querySelectorAll("section button")) {
 }
 function finish() {
   view("end");
+  if (s.route.infinite) {
+    picker.save(s.z);
+    modal(
+      "Run over",
+      Math.floor(s.z) +
+        " m · " +
+        picker.best +
+        " · " +
+        s.near +
+        " close passes. Three hits ended your drive.",
+      "Retry",
+      begin,
+    );
+    return;
+  }
   const completed = s.end === "finish",
     first = completed && distance(s.cars[0], s.elapsed) < s.route.length;
   const time = s.elapsed.toFixed(2);
@@ -275,14 +322,23 @@ function frame(ms) {
       acc -= 1 / 120;
     }
     $("#speed").innerHTML = Math.round(s.speed * 3.6) + " <small>KM/H</small>";
-    $("#time").textContent =
-      Math.max(0, s.route.time - s.elapsed).toFixed(1) + "s";
-    $("#track").textContent =
-      (distance(s.cars[0], s.elapsed) > s.z ? "2ND" : "1ST") +
-      " · " +
-      Math.max(0, Math.ceil(s.route.length - s.z)) +
-      " m";
-    $("progress").value = s.z / s.route.length;
+    if (s.route.infinite) {
+      const district = routes[Math.floor(s.z / 1000) % routes.length];
+      $("#time").textContent =
+        s.z < 10000 ? Math.floor(s.z) + " m" : (s.z / 1000).toFixed(2) + " km";
+      $("#track").textContent =
+        "∞ " + district.name.toUpperCase() + " · " + (3 - s.hits) + " ♥";
+      $("progress").value = (s.z % 1000) / 1000;
+    } else {
+      $("#time").textContent =
+        Math.max(0, s.route.time - s.elapsed).toFixed(1) + "s";
+      $("#track").textContent =
+        (distance(s.cars[0], s.elapsed) > s.z ? "2ND" : "1ST") +
+        " · " +
+        Math.max(0, Math.ceil(s.route.length - s.z)) +
+        " m";
+      $("progress").value = s.z / s.route.length;
+    }
     $("#meter").style.width = s.boost + "%";
     $("#msg").textContent =
       s.notice > 0

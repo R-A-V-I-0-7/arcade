@@ -1,3 +1,4 @@
+import { random } from "../shared/art.js";
 export const routes = [
   { name: "Marina", length: 1500, time: 48, bend: 1, traffic: 20, pace: 32 },
   { name: "Skyway", length: 2050, time: 57, bend: 1.25, traffic: 32, pace: 36 },
@@ -28,6 +29,9 @@ export function race(index) {
     passed: false,
   }));
   cars.unshift({ start: 12, x: 2, speed: route.pace, rival: true });
+  return initialState(route, cars);
+}
+function initialState(route, cars) {
   return {
     route,
     cars,
@@ -47,6 +51,47 @@ export function race(index) {
     notice: 0,
     end: null,
   };
+}
+const infiniteRoute = { name: "Infinite", bend: 1.21, infinite: true };
+export function infiniteRace(
+  seed = 1 + Math.floor(Math.random() * 2147483646),
+) {
+  const s = {
+    ...initialState(infiniteRoute, []),
+    random: random(seed),
+    paint: 0,
+  };
+  traffic(s);
+  return s;
+}
+
+// Cars travel in staggered groups at the same pace, so lanes cannot bunch
+// into an unavoidable wall. There is always at least one open lane on each side.
+function traffic(s) {
+  const flow = 16;
+  const offset = s.z - flow * s.elapsed;
+  while (s.cars.length && s.cars[0].start < offset - 14) s.cars.shift();
+  // A driver who stops for a while can let the entire convoy leave the scene.
+  if (s.cars.length && s.cars[0].start > offset + 330) s.cars.length = 0;
+  const difficulty = Math.min(1, s.z / 5500);
+  let front = s.cars.at(-1)?.start ?? offset + (s.elapsed === 0 ? 90 : 255);
+  function add(x) {
+    s.cars.push({
+      start: front,
+      x,
+      speed: flow,
+      paint: s.paint++ % 4,
+      passed: false,
+    });
+  }
+  if (!s.cars.length) add(s.random() < 0.5 ? -2 : 2);
+  while (front - offset < 245) {
+    front += 85 - 24 * difficulty + 20 * s.random();
+    const side = s.random() < 0.5 ? -1 : 1;
+    add(side * (s.random() < 0.5 ? 2 : 6));
+    if (s.random() < 0.17 + 0.51 * difficulty)
+      add(-side * (s.random() < 0.5 ? 2 : 6));
+  }
 }
 export function distance(car, t) {
   return car.start + car.speed * t;
@@ -95,7 +140,9 @@ export function step(s, input, dt) {
     s.v *= -0.38;
     hit("Barrier hit");
   }
+  const previousZ = s.z;
   s.z += s.speed * dt;
+  if (s.route.infinite) traffic(s);
   // The rival chooses a clear lane before catching slower traffic.
   const rival = s.cars[0];
   if (rival?.rival) {
@@ -136,6 +183,18 @@ export function step(s, input, dt) {
       }
     }
   }
-  if (s.z >= s.route.length) s.end = "finish";
+  if (s.route.infinite) {
+    if (s.hits >= 3) s.end = "wreck";
+    else if (
+      Math.floor(s.z / 1000) > Math.floor(previousZ / 1000) &&
+      s.shield <= 0
+    ) {
+      s.msg =
+        Math.floor(s.z / 1000) +
+        " KM · " +
+        routes[Math.floor(s.z / 1000) % routes.length].name;
+      s.notice = 1.6;
+    }
+  } else if (s.z >= s.route.length) s.end = "finish";
   else if (s.elapsed >= s.route.time) s.end = "timeout";
 }

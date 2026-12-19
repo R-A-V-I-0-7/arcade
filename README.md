@@ -14,7 +14,7 @@ The home page uses locally hosted Outfit and Archivo Black. Their licenses are i
 
 ## Browser checks
 
-With the arcade running on port 8000 and Playwright and Chromium installed, run `node checks/navigation.cjs`. It checks the public library, the locked entrance, and the pause, help, resume and exit flows in portrait, landscape and desktop layouts. Set `ARCADE_URL` for a different local server or `CHROMIUM_PATH` for an existing Chromium executable. The usual `npm test` suite needs no browser.
+With the arcade running on port 8000 and Playwright and Chromium installed, run `node checks/navigation.cjs`. It checks the public library, the locked entrance, Infinite mode switching and records, and the pause, help, resume and exit flows in portrait, landscape and desktop layouts. Set `ARCADE_URL` for a different local server or `CHROMIUM_PATH` for an existing Chromium executable. The usual `npm test` suite needs no browser.
 
 ## Games
 
@@ -25,7 +25,7 @@ With the arcade running on port 8000 and Playwright and Chromium installed, run 
 
 - [Bankshot](games/bankshot/) — Street basketball. Fake out defenders, play the glass and hit rainbow shots on three rooftop courts.
 
-- [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Use A/D, the arrow keys or touch.
+- [Powder](games/powder/index.html) — Carve between gates on three increasingly fast courses. Choose Infinite for a new slope each run. Speed increases every 12 seconds of active play. Miss three gates and the run ends. Your best distance is saved locally, separately from course points. Use A/D, the arrow keys or touch.
 - [Selene](games/selene/index.html) — Land at three lunar sites. Lateral thrusters use A/D or arrows. Brake with Space, W, ↑ or the thrust button. The dotted path projects free fall.
 
 - [Peak Hour](games/peak-hour/index.html) — On Call is a 150-second incident simulation. Respond to eight incidents while managing rollout times, budget, latency, retries, and queued writes. The Guide pauses play. Classic and Remix retain the earlier turn-based game.
@@ -96,7 +96,7 @@ Each game exports a deterministic simulation step and a Canvas renderer. The sha
 
 ## Afterglow
 
-[Afterglow](games/afterglow/index.html) is a WebGL 2 night racer with three courses. Steer with A/D or the left/right arrows, brake with Space or Down, and use nitro with Shift or Up. Brake while turning to drift. Mobile supports simultaneous touch inputs. Garage settings and best times are stored in the browser.
+[Afterglow](games/afterglow/index.html) is a WebGL 2 night racer with three courses. Steer with A/D or the left/right arrows, brake with Space or Down, and use nitro with Shift or Up. Brake while turning to drift. Mobile supports simultaneous touch inputs. Choose Infinite in the garage for an untimed drive with heavier traffic as you go. The district changes every kilometre. Three hits end the drive. Garage settings, race times and your best Infinite distance are stored separately in the browser.
 
 The deterministic physics and traffic model in physics.js is separate from the Three.js city renderer in world.js and the browser controller in main.js. Run the full suite with npm test. The local three.js bundle contains selected Three.js 0.180.0 exports and the geometry utility under the MIT license in THREE-LICENSE.txt. No CDN is required.
 

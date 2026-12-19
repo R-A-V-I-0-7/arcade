@@ -49,6 +49,50 @@ async function checkMenus(page) {
     await page.waitForURL(base.href, { waitUntil: "commit" });
   }
 }
+async function checkInfinite(page) {
+  for (const [game, start, resume, modes, metric] of [
+    ["powder", "#launch", "#launch", "#modes", "#panel p"],
+    ["afterglow", "#start", "#resume", "#back", "#time"],
+  ]) {
+    await page.goto(new URL("games/" + game + "/", base).href);
+    await page.click("#infinite");
+    assert.equal(await page.getAttribute("#infinite", "aria-pressed"), "true");
+    await page.click(start);
+    const distance = game === "afterglow" ? "#time" : "#hud";
+    await page.waitForFunction(
+      (selector) =>
+        /[1-9]\d* m/i.test(document.querySelector(selector).textContent),
+      distance,
+    );
+    await page.click("#pause");
+    const paused = await page.textContent(metric);
+    assert.match(paused, /\d+ m/i);
+    await page.click("#rules");
+    const guide = page.locator(
+      game === "afterglow" ? "dialog .message" : "#panel p",
+    );
+    assert.match(
+      await guide.textContent(),
+      game === "afterglow" ? /Infinite/ : /12 seconds/,
+    );
+    await page.click(resume);
+    await page.click("#pause");
+    await page.click(modes);
+    assert.match(
+      await page.textContent(game === "afterglow" ? "#record" : "small"),
+      /Best [1-9]\d* m/i,
+    );
+    await page.click("#standard");
+    assert.equal(await page.getAttribute("#standard", "aria-pressed"), "true");
+    await page.click(start);
+    await page.waitForSelector("#pause");
+    await page.waitForFunction(
+      (selector) =>
+        /(s$|GATE)/.test(document.querySelector(selector).textContent),
+      distance,
+    );
+  }
+}
 async function checkShelf(page) {
   await page.goto(base.href);
   await page.waitForSelector("article button");
@@ -94,6 +138,7 @@ async function run() {
       page.on("pageerror", (e) => errors.push(e.message));
       await checkShelf(page);
       await checkMenus(page);
+      await checkInfinite(page);
       assert.deepEqual(errors, []);
       await page.close();
       console.log("Passed at", width, height);

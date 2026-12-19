@@ -1,0 +1,49 @@
+.mode-picker {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 15px;
+  background: #090f26d9;
+  border: 1px solid #ffffff42;
+  margin: 6px 0;
+}
+.mode-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 110px;
+  border: 0;
+  padding: 10px 15px;
+  font: 700 14px/1.2 system-ui;
+  color: #d3ddfa;
+  background: transparent;
+  border-radius: 11px;
+  backdrop-filter: none;
+}
+.mode-picker button:hover {
+  background: #ffffff16;
+}
+.mode-picker button[aria-pressed="true"] {
+  background: var(--accent, var(--mint));
+  color: #06132c;
+  box-shadow: 0 0 12px #0002;
+}
+.mode-picker svg {
+  width: 23px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+@media (max-height: 640px) {
+  .mode-picker {
+    margin: 3px 0;
+    padding: 3px;
+  }
+  .mode-picker button {
+    padding: 7px 11px;
+    font-size: 13px;
+  }
+}
