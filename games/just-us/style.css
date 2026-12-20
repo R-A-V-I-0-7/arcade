@@ -455,7 +455,7 @@ progress::-moz-progress-bar {
   );
   --rim: clamp(12px, 3vw, 52px);
   /* Move the pads inward independently of the emoji and chat buttons. */
-  --pad-inset: calc(var(--rim) + min(2.5vw, 28px));
+  --pad-inset: calc(var(--rim) + min(3.75vw, 40px));
   --step: clamp(60px, min(10.3vw, 15.6dvh), 86px);
   --gap: clamp(7px, 1.1vw, 15px);
   --social-y: calc(max(15px, env(safe-area-inset-top)) + 53px);
@@ -611,7 +611,7 @@ progress::-moz-progress-bar {
   }
 }
 #hud:has(#pad.single) {
-  --pad-inset: calc(var(--rim) + min(4.5vw, 46px));
+  --pad-inset: calc(var(--rim) + min(6.5vw, 66px));
   --step: clamp(60px, min(19vw, 18dvh), 94px);
 }
 #pad.single .controls {
@@ -699,6 +699,13 @@ progress::-moz-progress-bar {
   }
   #hud:has(#pad.single) {
     --step: min(18.7vw, 88px);
+  }
+  #pad.single:has(#swap) {
+    /* Reserve 60px for Swap and 7px on either side of it. */
+    --inset: min(
+      var(--pad-inset),
+      calc((100vw - 3.12 * var(--step) - var(--gap) - 74px) / 2)
+    );
   }
   #swap {
     margin-left: -30px;
@@ -801,7 +808,8 @@ progress::-moz-progress-bar {
     padding: 6px 10px;
   }
   #hud:has(#pad.single) #guide {
-    max-width: 39vw;
+    --arrow-end: calc(var(--pad-inset) + 2 * var(--step) + var(--gap));
+    max-width: min(39vw, calc(100vw - 2 * (var(--arrow-end) + 10px)));
     bottom: calc(var(--lift) + 12px);
   }
 }
@@ -826,6 +834,7 @@ progress::-moz-progress-bar {
   }
 }
 @media (min-width: 541px) and (max-height: 550px) and (max-aspect-ratio: 8/5) {
+  #hud:has(#pad.single) #guide,
   #hud:has(#pad.single #swap) #guide {
     bottom: calc(var(--lift) + var(--step) * 1.12 + 15px);
     max-width: 72vw;
@@ -836,7 +845,7 @@ progress::-moz-progress-bar {
     --step: min(13.2vw, 17dvh);
     --gap: 5px;
     --rim: 2.5vw;
-    --pad-inset: 3.5vw;
+    --pad-inset: 4vw;
   }
   .level {
     top: var(--social-y);
