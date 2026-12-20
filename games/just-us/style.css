@@ -414,7 +414,6 @@ progress::-moz-progress-bar {
 }
 #guide {
   max-width: min(86vw, 540px);
-  bottom: calc(149px + env(safe-area-inset-bottom));
 }
 #msg {
   top: 32%;
@@ -427,109 +426,407 @@ progress::-moz-progress-bar {
 #letter:empty {
   display: none;
 }
+/* Each pad keeps a fixed hit area. Only the raised face moves. */
+#hud {
+  --lift: max(34px, 5.2dvh, calc(env(safe-area-inset-bottom) + 20px));
+  --rim: clamp(12px, 3vw, 52px);
+  --step: clamp(60px, min(10.3vw, 15.6dvh), 86px);
+  --gap: clamp(7px, 1.1vw, 15px);
+  --social-y: calc(max(15px, env(safe-area-inset-top)) + 53px);
+}
+#actions,
 #pad {
   position: absolute;
-  bottom: max(15px, env(safe-area-inset-bottom));
-  left: 5%;
-  right: 5%;
-  display: flex;
-  gap: 8px;
-  align-items: end;
-  justify-content: space-between;
-}
-.controls {
-  display: grid;
-  grid-template-columns: repeat(3, clamp(45px, 6.7vw, 72px));
-  gap: 8px;
-  justify-content: center;
-}
-.player-name {
-  grid-column: 1/-1;
+  left: max(var(--rim), env(safe-area-inset-left));
+  right: max(var(--rim), env(safe-area-inset-right));
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
+  justify-content: space-between;
+}
+#actions {
+  top: var(--social-y);
+}
+.player-name {
+  display: flex;
+  align-items: center;
   gap: 6px;
   font-size: 14px;
   font-weight: 700;
   color: var(--color);
+  max-width: 29vw;
+  text-shadow:
+    0 1px 4px #0d0c24,
+    0 1px 10px #090621;
 }
 .player-name span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-shadow: 0 2px 4px #05031f;
 }
-.controls button {
-  aspect-ratio: 1;
-  touch-action: none;
-  padding: 0;
-  flex-direction: column;
-  gap: 0;
-  border: 1px solid #ffffff66;
-  border-radius: 50%;
-  background: linear-gradient(160deg, #333154e8, #151230e8);
-  box-shadow:
-    0 4px #090822,
-    inset 0 2px 12px #fff1;
-  color: var(--color);
-}
-.controls button:is(.emote, .talk) {
-  width: 36px;
+.player-name button {
+  width: 42px;
+  height: 42px;
   flex: none;
-  border-color: var(--color);
-  box-shadow: none;
+  background: linear-gradient(#2b254adf, #11102bed);
+  color: var(--color);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color) 80%, transparent);
+  box-shadow:
+    0 3px 8px #0c08244d,
+    inset 0 2px 1px #ffffff1c;
 }
-.controls button.go,
-.controls button.held,
-.controls button[aria-expanded="true"] {
+.player-name button[aria-expanded="true"] {
   background: var(--color);
   color: var(--night);
-  border-color: #fff8;
 }
-.controls svg {
-  height: 26px;
-  width: 26px;
+.player-name svg {
+  width: 24px;
+  height: 24px;
   pointer-events: none;
 }
+#pad {
+  bottom: var(--lift);
+}
+.controls {
+  --jump: calc(var(--step) * 1.12);
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--step) var(--step) var(--jump);
+  gap: var(--gap);
+}
+.controls button {
+  --depth: clamp(6px, 0.95vw, 9px);
+  --edge: color-mix(in srgb, var(--color) 40%, #181335);
+  --highlight: color-mix(in srgb, var(--color) 72%, white);
+  width: 100%;
+  aspect-ratio: 1;
+  transform: none;
+  position: relative;
+  padding: 0;
+  background: #0c0b26;
+  box-shadow:
+    0 0 0 3px #16112ce6,
+    0 5px 0 2px #0d0a21,
+    0 9px 14px 2px #07071a73;
+  border-radius: 50%;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.controls .cap {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(2px - var(--depth)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  color: var(--highlight);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color) 25%, #403b6c),
+    #211f43 76%
+  );
+  border: 2px solid color-mix(in srgb, var(--color) 75%, #4b4266);
+  box-shadow:
+    0 var(--depth) 0 var(--edge),
+    inset 0 3px 1px #ffffff42,
+    inset 0 -4px 6px #1610345e;
+  pointer-events: none;
+  transition:
+    transform 75ms ease-out,
+    box-shadow 75ms ease-out;
+}
+.controls button.go .cap {
+  background: linear-gradient(
+    155deg,
+    var(--highlight),
+    var(--color) 68%,
+    color-mix(in srgb, var(--color) 78%, #1d0c4a)
+  );
+  border-color: var(--highlight);
+  color: var(--night);
+}
+.controls button.held .cap {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--edge),
+    inset 0 4px 8px #26143977,
+    0 0 20px var(--color);
+  color: var(--night);
+  background: var(--highlight);
+  border-color: white;
+  transition: none;
+}
+.controls button.go.held .cap {
+  background: #fff7df;
+}
+.controls svg {
+  height: 49%;
+  width: 49%;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 1px 1px #0a0b2940);
+}
 .controls kbd {
-  font: 700 11px system-ui;
+  font: 700 12px system-ui;
 }
 @media (pointer: coarse) {
-  kbd {
+  .controls kbd {
     display: none;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .controls .cap {
+    transition: none;
+  }
+}
+#pad.single {
+  --step: clamp(60px, min(19vw, 18dvh), 94px);
+}
 #pad.single .controls {
   width: 100%;
-  grid-template-columns: repeat(2, clamp(50px, 12vw, 70px)) 1fr clamp(
-      60px,
-      12vw,
-      79px
-    );
-  align-items: end;
+  grid-template-columns: var(--step) var(--step) 1fr var(--jump);
 }
 #pad.single button.go {
   grid-column: 4;
 }
-#pad.single .player-name {
-  justify-content: start;
-}
 #swap {
   position: absolute;
-  left: 56%;
-  bottom: 9px;
-  background: var(--glass);
-  border: 1px solid #fff6;
+  left: 57%;
+  margin-left: -34px;
+  width: 68px;
+  height: 43px;
+  background: linear-gradient(#423d62, #211b40);
+  border: 1px solid #fff7;
+  box-shadow: 0 4px #100c26;
 }
-
+#guide {
+  bottom: calc(var(--lift) + 131px);
+}
+@media (max-width: 820px) and (min-height: 551px) {
+  .level {
+    top: var(--social-y);
+  }
+  .level small {
+    font-size: 10px;
+    letter-spacing: 1.6px;
+  }
+  .level h2 {
+    font-size: clamp(16px, 5vw, 26px);
+    max-width: calc(100vw - 227px);
+  }
+  .level .trail,
+  .level progress {
+    width: min(43vw, 194px);
+  }
+  .trail {
+    font-size: 12px;
+  }
+  .player-name {
+    display: grid;
+    grid-template-columns: 42px 42px;
+    gap: 3px 6px;
+    max-width: none;
+  }
+  .player-name span {
+    grid-area: 1/1/2/3;
+    font-size: 13px;
+  }
+  #letter {
+    top: calc(var(--social-y) + 88px);
+    font-size: 15px;
+  }
+  #guide {
+    font-size: 14px;
+  }
+}
+@media (max-width: 540px) and (min-height: 551px) {
+  #hud {
+    --step: min(17.8vw, 9dvh, 84px);
+    --gap: clamp(8px, 2.6vw, 14px);
+    --rim: 5vw;
+  }
+  #pad:not(.single) .controls {
+    grid-template-columns: repeat(2, var(--step));
+    grid-template-rows: var(--jump) var(--step);
+    row-gap: 10px;
+  }
+  #pad:not(.single) .go {
+    grid-area: 1/1/2/3;
+    width: var(--jump);
+    justify-self: end;
+  }
+  #pad:not(.single) [data-slot="1"] .go {
+    justify-self: start;
+  }
+  #guide {
+    bottom: calc(var(--lift) + var(--step) * 2.12 + 32px);
+  }
+  #hud:has(#pad.single) #guide {
+    bottom: calc(var(--lift) + min(22vw, 109px) + 24px);
+  }
+  #pad.single .controls {
+    --step: min(18.7vw, 88px);
+  }
+  #swap {
+    left: 59%;
+    margin-left: -30px;
+    width: 60px;
+  }
+}
+@media (max-width: 390px) and (min-height: 551px) {
+  #hud {
+    --rim: 3vw;
+  }
+  .player-name {
+    grid-template-columns: 37px 37px;
+    gap: 4px;
+  }
+  .player-name button {
+    height: 37px;
+    width: 37px;
+  }
+  .level h2 {
+    max-width: calc(100vw - 192px);
+    line-height: 1;
+  }
+  .level .trail {
+    font-size: 10px;
+  }
+  .level small {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .level progress,
+  .level .trail {
+    width: calc(100vw - 194px);
+  }
+  #swap {
+    font-size: 13px;
+    left: 60%;
+  }
+}
+@media (max-height: 550px) {
+  #hud {
+    --lift: max(27px, 7.8dvh, calc(env(safe-area-inset-bottom) + 16px));
+    --step: min(8.2vw, 17.5dvh, 78px);
+    --gap: clamp(6px, 1.14vw, 12px);
+    --social-y: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  }
+  nav {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  nav a,
+  nav button {
+    width: 34px;
+    height: 34px;
+  }
+  .player-name {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .player-name button {
+    width: 37px;
+    height: 37px;
+  }
+  .level {
+    top: 5px;
+    left: 46%;
+    gap: 0;
+  }
+  .level small {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .level h2 {
+    font-size: 18px;
+  }
+  .trail {
+    font-size: 11px;
+    width: 162px;
+  }
+  progress {
+    width: 160px;
+    height: 3px;
+  }
+  #letter {
+    top: 58px;
+    padding: 5px 11px;
+    max-width: 42vw;
+    font-size: 13px;
+  }
+  #msg {
+    top: 28%;
+    font-size: 14px;
+  }
+  #guide {
+    left: 50%;
+    bottom: calc(var(--lift) + 5px);
+    max-width: 34vw;
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+  #hud:has(#pad.single) #guide {
+    max-width: 47vw;
+    bottom: calc(var(--lift) + 12px);
+  }
+}
+@media (min-width: 541px) and (max-height: 550px) {
+  #hud:has(#pad.single #swap) #guide {
+    max-width: 39vw;
+  }
+  #swap {
+    left: auto;
+    margin-left: 0;
+    right: calc(var(--step) * 1.12 + var(--gap) + 4px);
+  }
+}
+@media (max-width: 540px) and (max-height: 550px) {
+  #hud {
+    --step: min(13.2vw, 17dvh);
+    --gap: 5px;
+    --rim: 2.5vw;
+  }
+  .level {
+    top: var(--social-y);
+    left: 50%;
+  }
+  .level small,
+  .level h2,
+  .player-name span {
+    display: none;
+  }
+  .level .trail,
+  .level progress {
+    width: 42vw;
+  }
+  #guide,
+  #hud:has(#pad.single) #guide {
+    bottom: calc(var(--lift) + 22vw);
+    max-width: 84vw;
+  }
+  #pad.single .controls {
+    --step: 17vw;
+  }
+  #swap {
+    left: 59%;
+    width: 58px;
+    margin-left: -29px;
+  }
+  #letter {
+    top: 96px;
+    max-width: 90vw;
+  }
+}
 #reactions {
   position: absolute;
   z-index: 3;
   pointer-events: auto;
-  bottom: calc(145px + env(safe-area-inset-bottom));
+  top: calc(var(--social-y) + 76px);
   width: min(330px, 94vw);
-  max-height: calc(100dvh - 156px);
+  max-height: calc(100dvh - var(--social-y) - 92px);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 11px;
@@ -654,20 +951,22 @@ progress::-moz-progress-bar {
   }
 }
 #reactions[data-writing] {
+  top: auto;
   bottom: max(10px, calc(var(--keyboard, 0px) + 8px));
   max-height: calc(100dvh - var(--keyboard, 0px) - 16px);
 }
 @media (max-height: 550px) {
   #chat {
     top: 56px;
-    width: min(84vw, 570px);
+    width: min(41vw, 570px);
   }
   #chat div {
     font-size: 13px;
     padding: 4px 8px;
   }
   #reactions {
-    max-height: calc(100dvh - 109px);
+    top: calc(var(--social-y) + 41px);
+    max-height: calc(100dvh - var(--social-y) - 49px);
     padding: 7px;
   }
   #reactions .choices button {
@@ -681,111 +980,6 @@ progress::-moz-progress-bar {
   }
   #reactions[data-writing] .choices {
     display: none;
-  }
-}
-@media (max-width: 820px) and (min-height: 551px) {
-  .level {
-    top: 65px;
-  }
-  .level small {
-    font-size: 10px;
-  }
-  #letter {
-    top: 146px;
-    font-size: 15px;
-  }
-  #pad {
-    left: 3%;
-    right: 3%;
-  }
-  .controls {
-    gap: 5px;
-    grid-template-columns: repeat(3, min(13.7vw, 63px));
-  }
-  .player-name {
-    font-size: 13px;
-  }
-  #guide {
-    bottom: calc(127px + env(safe-area-inset-bottom));
-    font-size: 14px;
-  }
-  #reactions {
-    bottom: calc(123px + env(safe-area-inset-bottom));
-  }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  nav {
-    top: max(8px, env(safe-area-inset-top));
-  }
-  nav a,
-  nav button {
-    width: 34px;
-    height: 34px;
-  }
-  .level {
-    top: 5px;
-    left: 46%;
-    gap: 0;
-  }
-  .level small {
-    font-size: 9px;
-    letter-spacing: 1px;
-  }
-  .level h2 {
-    font-size: 18px;
-  }
-  .trail {
-    font-size: 11px;
-    width: 162px;
-  }
-  progress {
-    width: 160px;
-    height: 3px;
-  }
-  #letter {
-    top: 56px;
-    padding: 5px 11px;
-    max-width: 60vw;
-    font-size: 13px;
-  }
-  #msg {
-    top: 28%;
-    font-size: 14px;
-  }
-  #pad {
-    left: 3%;
-    right: 3%;
-    bottom: max(8px, env(safe-area-inset-bottom));
-  }
-  .controls {
-    gap: 4px;
-    grid-template-columns: repeat(3, min(6.8vw, 52px));
-  }
-  .player-name {
-    font-size: 12px;
-  }
-  .controls button:is(.emote, .talk) {
-    width: 31px;
-  }
-  #pad.single .controls {
-    grid-template-columns: repeat(2, 48px) 1fr 52px;
-  }
-  #guide {
-    bottom: 10px;
-    max-width: 36vw;
-    font-size: 13px;
-    padding: 6px 10px;
-  }
-  #hud:has(#swap) #guide {
-    bottom: 64px;
-    max-width: 50vw;
-  }
-  #swap {
-    left: 50%;
-    margin-left: -33px;
-  }
-  #reactions {
-    bottom: 102px;
   }
 }
 @media (max-width: 350px) {

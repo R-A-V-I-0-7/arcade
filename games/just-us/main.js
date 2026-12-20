@@ -1,4 +1,4 @@
-import { prepare } from "./theatre.js?v=lanterns";
+import { prepare } from "./theatre.js?v=grip";
 import { $, screenCanvas, soundscape } from "../shared/arc.js?view=1";
 import pack from "./pack.js?v=lanterns";
 import { seal, unseal, openLevels } from "./vault.js";
@@ -13,7 +13,7 @@ import {
   THREAD,
   neutral,
   widthOf,
-} from "./journey.js?v=lanterns";
+} from "./journey.js?v=grip";
 import { chapter } from "./chapter.js?v=lanterns";
 import { expand } from "./trail.js?v=lanterns";
 import {
@@ -25,9 +25,9 @@ import {
   message,
 } from "./players.js?v=lanterns";
 import { friend, portraitsReady } from "./travelers.js?v=lanterns";
-import { scene, playfield } from "./scenery.js?v=lanterns";
-import { controls } from "./controls.js?v=lanterns";
-import { duet, parseInvite } from "./duet.js?v=lanterns";
+import { scene, playfield } from "./scenery.js?v=grip";
+import { controls } from "./controls.js?v=grip";
+import { duet, parseInvite } from "./duet.js?v=grip";
 
 const store = "just-us.level-key.v1";
 const screen = screenCanvas($("world")),
@@ -59,6 +59,7 @@ let connection = null,
   round = 0,
   received = 0,
   lastSent = 0,
+  sentAxis = 0,
   waiting = false,
   guestFrame = null,
   banner = "",
@@ -545,6 +546,7 @@ function begin(next, room = levels[index]) {
   until = 0;
   remote = neutral();
   lastSent = 0;
+  sentAxis = 0;
   guestFrame = null;
   waiting = false;
   input.show(mode, guest() ? 1 : 0, players);
@@ -623,6 +625,7 @@ function receive(m) {
     }
     if (m.type === "pause") return pause();
     if (m.type === "control" && m.round === round && active()) {
+      if (Math.sign(m.axis) !== Math.sign(remote.axis)) lastSent = 0;
       remote.axis = m.axis;
       remote.jump ||= m.jump;
       received = performance.now();
@@ -846,7 +849,12 @@ function effect(e) {
 function simulate(dt, now) {
   if (guest()) {
     const pad = input.sample(1);
-    if (now - lastSent >= 36 || pad.jump) {
+    if (
+      now - lastSent >= 32 ||
+      pad.jump ||
+      Math.sign(pad.axis) !== Math.sign(sentAxis)
+    ) {
+      sentAxis = pad.axis;
       lastSent = now;
       connection.transmit({ type: "control", round, ...pad });
     }
@@ -860,7 +868,7 @@ function simulate(dt, now) {
     return;
   }
   acc += dt;
-  if (now - received > 440) remote = neutral();
+  if (now - received > 230) remote = neutral();
   while (acc >= DT && !game.won) {
     step(
       game,

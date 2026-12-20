@@ -215,7 +215,8 @@ function integrate(s, i, input, prev) {
   p.buffer = max(0, p.buffer - DT);
   p.coyote = max(0, p.coyote - DT);
   if (abs(dir) > 0.12) p.face = Math.sign(dir);
-  p.vx += (dir * 242 - p.vx) * (1 - Math.exp(-DT * (p.floor >= 0 ? 26 : 13)));
+  const response = p.floor < 0 ? 13 : dir ? 39 : 52;
+  p.vx += (dir * 242 - p.vx) * (1 - Math.exp(-DT * response));
   p.x = clamp(p.x + DT * p.vx, 15, widthOf(s.room) - 15);
   if (p.floor >= 0 && !supports(p, s.tiles[p.floor])) p.floor = -1;
   if (p.floor >= 0) return;

@@ -1,6 +1,7 @@
+import { playerInput } from "./input-state.js?v=grip";
 import { tilt } from "../shared/tilt.js?v=4";
 import { $ } from "../shared/arc.js";
-import { neutral } from "./journey.js?v=lanterns";
+import { neutral } from "./journey.js?v=grip";
 import {
   characters,
   names,
@@ -13,12 +14,14 @@ const bindings = [
   ["KeyA", "KeyD", "KeyW"],
   ["ArrowLeft", "ArrowRight", "ArrowUp"],
 ];
+const commands = ["left", "right", "jump"];
 const arrows = ["m15 5-7 7 7 7", "m9 5 7 7-7 7", "M5 12l7-7 7 7M12 6v14"];
 export function controls(active, pause, react, say) {
-  const held = new Set(),
-    fingers = new Map(),
-    edges = new Set(),
-    motion = tilt("just-us");
+  const states = [playerInput(), playerInput()];
+  const buttons = [[], []];
+  const motion = tilt("just-us");
+  const actions = $("actions");
+  const pointers = new Map();
   let mode = "shared",
     who = 0,
     players;
@@ -30,7 +33,7 @@ export function controls(active, pause, react, say) {
     delete palette.dataset.writing;
     palette.replaceChildren();
     palette.removeAttribute("aria-label");
-    for (const b of $("pad").querySelectorAll("[aria-expanded]"))
+    for (const b of actions.querySelectorAll("[aria-expanded]"))
       b.setAttribute("aria-expanded", "false");
   }
   function action(label, click) {
@@ -46,9 +49,7 @@ export function controls(active, pause, react, say) {
     dismiss();
     if (toggle || !active()) return;
     choosing = i;
-    held.clear();
-    edges.clear();
-    const btn = $("pad").querySelector(
+    const btn = actions.querySelector(
       (chat ? ".talk" : ".emote") + '[data-slot="' + i + '"]',
     );
     btn.setAttribute("aria-expanded", "true");
@@ -76,6 +77,8 @@ export function controls(active, pause, react, say) {
       input.enterKeyHint = "send";
       input.onfocus = () => {
         palette.dataset.writing = "";
+        // Text input owns the keyboard. Keep independent touches live.
+        for (const code of [...bindings.flat(), "Space"]) releaseKey(code);
       };
       const send = action("Send");
       send.type = "submit";
@@ -117,8 +120,9 @@ export function controls(active, pause, react, say) {
     }
   }
   document.addEventListener("pointerdown", (e) => {
-    if (choosing >= 0 && !e.target.closest("#reactions,.emote,.talk"))
-      dismiss();
+    if (choosing < 0 || e.target.closest("#reactions,.emote,.talk")) return;
+    const pad = e.target.closest(".controls");
+    if (!pad || Number(pad.dataset.slot) === choosing) dismiss();
   });
   function positionInput() {
     const viewport = window.visualViewport;
@@ -130,50 +134,112 @@ export function controls(active, pause, react, say) {
   }
   window.visualViewport?.addEventListener("resize", positionInput);
   window.visualViewport?.addEventListener("scroll", positionInput);
+  function paint(i) {
+    for (const b of buttons[i]) {
+      const pressed = states[i].pressed(b.dataset.action);
+      if (b.classList.contains("held") === pressed) continue;
+      b.classList.toggle("held", pressed);
+      b.setAttribute("aria-pressed", String(pressed));
+    }
+  }
+  function update(i, source, action) {
+    states[i].update(source, action);
+    paint(i);
+  }
   function reset() {
     dismiss();
-    held.clear();
-    edges.clear();
-    fingers.clear();
-    for (const b of $("pad").querySelectorAll(".held"))
-      b.classList.remove("held");
+    pointers.clear();
+    states.forEach((state, i) => {
+      state.reset();
+      paint(i);
+    });
   }
   function clear() {
     reset();
     players = undefined;
-    palette.removeAttribute("aria-label");
+    buttons.forEach((row) => (row.length = 0));
+    actions.replaceChildren();
     $("pad").replaceChildren();
   }
-  function jump(i) {
-    edges.add(mode === "shared" ? i : who);
-  }
   function sample(i) {
-    if (palette.contains(document.activeElement)) return neutral();
     if (mode !== "shared" && i !== who) return neutral();
-    const down = (j) =>
-      [...fingers.values()].includes(3 * i + j) ||
-      bindings.some(
-        (row, k) => (mode !== "shared" || i === k) && held.has(row[j]),
-      );
-    const axis =
-      down(0) || down(1)
-        ? Number(down(1)) - Number(down(0))
-        : i === who
-          ? motion.x
-          : 0;
-    return { axis, jump: edges.delete(i) };
+    return states[i].sample(i === who ? motion.x : 0, choosing === i);
   }
+
+  function releasePointer(e) {
+    const pointer = pointers.get(e.pointerId);
+    if (!pointer) return;
+    pointers.delete(e.pointerId);
+    update(pointer.slot, e.pointerId);
+  }
+  function bindPad(b, i, j) {
+    const command = commands[j];
+    buttons[i].push(b);
+    b.dataset.action = command;
+    b.setAttribute("aria-pressed", "false");
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.onpointerdown = (e) => {
+      if (e.button !== 0 || !active()) return;
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      const zones =
+        j === 2
+          ? null
+          : buttons[i].slice(0, 2).map((key) => key.getBoundingClientRect());
+      pointers.set(e.pointerId, { slot: i, zones, action: command });
+      update(i, e.pointerId, command);
+    };
+    b.onpointermove = (e) => {
+      const pointer = pointers.get(e.pointerId);
+      if (!pointer?.zones) return;
+      if (!e.buttons) return releasePointer(e);
+      // Track a steering thumb only within this player's two arrows.
+      // A small margin bridges their gap without catching stray swipes.
+      const [left, right] = pointer.zones;
+      const x = e.clientX,
+        y = e.clientY;
+      const inside =
+        x >= left.left - 12 &&
+        x <= right.right + 12 &&
+        y >= left.top - 16 &&
+        y <= left.bottom + 16;
+      const next = inside
+        ? x < (left.right + right.left) / 2
+          ? "left"
+          : "right"
+        : undefined;
+      if (pointer.action !== next) {
+        pointer.action = next;
+        update(i, e.pointerId, next);
+      }
+    };
+    b.onlostpointercapture = releasePointer;
+    b.onclick = (e) => {
+      if (active() && j === 2 && e.detail === 0) {
+        update(i, "activate", "jump");
+        update(i, "activate");
+      }
+    };
+  }
+  window.addEventListener("pointerup", releasePointer, true);
+  window.addEventListener("pointercancel", releasePointer, true);
+  screen.orientation?.addEventListener("change", reset);
+  window.addEventListener("orientationchange", reset);
   function pad(i) {
     const el = document.createElement("div"),
       name = names(players)[i];
     el.style.setProperty("--color", characters[players[i].pick].color);
-    el.className = "controls" + (i ? " cat" : "");
+    el.className = "controls";
+    el.dataset.slot = i;
+    el.setAttribute("role", "group");
+    el.setAttribute("aria-label", name + " controls");
     const caption = document.createElement("span");
     caption.textContent =
       name +
       (mode === "shared" ? "" : mode === "solo" ? " · Active" : " · You");
     const panel = document.createElement("div");
     panel.className = "player-name";
+    panel.style.setProperty("--color", characters[players[i].pick].color);
     const emote = document.createElement("button");
     emote.className = "emote";
     emote.title = "React as " + name;
@@ -192,48 +258,30 @@ export function controls(active, pause, react, say) {
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3Z"/><path d="M8 11h.2m3.8 0h.2m3.8 0h.2"/></svg>';
     talk.onclick = () => open(i, true);
     panel.append(emote, caption, talk);
-    el.append(panel);
+    actions.append(panel);
     for (let j = 0; j < 3; j++) {
       const b = document.createElement("button");
       const key = bindings[mode === "shared" ? i : 0][j]
         .replace("Key", "")
         .replace("Arrow", "");
       b.innerHTML =
-        '<svg viewBox="0 0 24 24"><path d="' +
+        '<span class="cap"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
         arrows[j] +
         '"/></svg><kbd>' +
         key +
-        "</kbd>";
+        "</kbd></span>";
       b.setAttribute("aria-label", name + " " + ["left", "right", "jump"][j]);
       if (j === 2) b.className = "go";
-      b.onpointerdown = (e) => {
-        e.preventDefault();
-        if (!active()) return;
-        b.setPointerCapture(e.pointerId);
-        b.classList.add("held");
-        fingers.set(e.pointerId, i * 3 + j);
-        if (j === 2) jump(i);
-      };
-      b.onpointerup =
-        b.onpointercancel =
-        b.onlostpointercapture =
-          (e) => {
-            fingers.delete(e.pointerId);
-            b.classList.remove("held");
-          };
-      b.onclick = (e) => {
-        if (j === 2 && active() && e.detail === 0) jump(i);
-      };
+      bindPad(b, i, j);
       el.append(b);
     }
     $("pad").append(el);
   }
   function show(next, player = 0, pair = players) {
+    clear();
     players = pair;
-    reset();
     mode = next;
     who = player;
-    $("pad").replaceChildren();
     $("pad").className = mode === "shared" ? "" : "single";
     if (mode === "shared") {
       pad(0);
@@ -247,6 +295,12 @@ export function controls(active, pause, react, say) {
       $("pad").append(swap);
     }
   }
+  function releaseKey(code) {
+    if (code !== "Space" && !bindings.some((keys) => keys.includes(code)))
+      return;
+    update(0, code);
+    update(1, code);
+  }
   window.addEventListener("keydown", (e) => {
     if (!active() || e.metaKey || e.altKey || e.ctrlKey) return;
     if (e.code === "Escape" && !palette.hidden) {
@@ -258,6 +312,7 @@ export function controls(active, pause, react, say) {
       (e.target.tagName === "INPUT" || e.code === "Enter" || e.code === "Space")
     )
       return;
+    if (e.code === "Enter" && e.target.closest?.("button")) return;
     if (e.code === "Enter") {
       e.preventDefault();
       if (!e.repeat)
@@ -279,12 +334,15 @@ export function controls(active, pause, react, say) {
     }
     if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
     if (e.repeat) return;
-    held.add(e.code);
-    if (e.code === "KeyW" || e.code === "Space") jump(0);
-    if (e.code === "ArrowUp") jump(1);
+    const key = e.code === "Space" ? "KeyW" : e.code;
+    for (const [i, row] of bindings.entries()) {
+      const index = row.indexOf(key);
+      if (index >= 0)
+        update(mode === "shared" ? i : who, e.code, commands[index]);
+    }
     if (e.code === "KeyQ" && mode === "solo") show("solo", 1 - who);
   });
-  window.addEventListener("keyup", (e) => held.delete(e.code));
+  window.addEventListener("keyup", (e) => releaseKey(e.code));
   window.addEventListener("blur", reset);
   return { show, sample, reset, clear, who: () => who };
 }

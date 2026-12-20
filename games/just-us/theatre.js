@@ -1,12 +1,11 @@
 import { draw } from "../shared/arc.js";
 import {
-  clamp,
   beamOn,
   unlocked,
   pulse,
   solid,
   protectedStep,
-} from "./journey.js?v=lanterns";
+} from "./journey.js?v=grip";
 import { heart, sparkle } from "./travelers.js?v=lanterns";
 const { sin, cos, PI, min, max } = Math;
 const atlas = new Image();
@@ -24,11 +23,57 @@ const frames = {
   ice: [892, 554, 435, 226],
   star: [1372, 489, 352, 321],
 };
+// Bake a dark silhouette behind the small, irregular sprite edges once.
+// Scaling and rotating a single cached sprite keeps the play loop lightweight.
+const outlined = new Map();
+function outlinedFrame(id, left, top, width, height) {
+  const margin = 12;
+  const sprite = document.createElement("canvas");
+  sprite.width = Math.ceil(width) + 2 * margin;
+  sprite.height = Math.ceil(height) + 2 * margin;
+  const c = sprite.getContext("2d");
+  const stamp = (dx, dy) =>
+    c.drawImage(
+      relics,
+      left,
+      top,
+      width,
+      height,
+      margin + dx,
+      margin + dy,
+      width,
+      height,
+    );
+  const spread = ["star", "roller", "wisp", "pendulum", "thorn"].includes(id)
+    ? 8
+    : 4;
+  for (let i = 0; i < 12; i++) {
+    const angle = (PI * i) / 6;
+    stamp(cos(angle) * spread, sin(angle) * spread + 2);
+  }
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = "#130e2aef";
+  c.fillRect(0, 0, sprite.width, sprite.height);
+  c.globalCompositeOperation = "source-over";
+  stamp(0, 0);
+  const frame = { sprite, padX: margin / width, padY: margin / height };
+  outlined.set(id, frame);
+  return frame;
+}
 export function relic(c, id, x, y, w, h) {
   if (!ready(relics)) return false;
   const r = relics.naturalWidth / 1774;
   const [left, top, width, height] = frames[id];
-  c.drawImage(relics, left * r, top * r, width * r, height * r, x, y, w, h);
+  const { sprite, padX, padY } =
+    outlined.get(id) ||
+    outlinedFrame(id, left * r, top * r, width * r, height * r);
+  c.drawImage(
+    sprite,
+    x - w * padX,
+    y - h * padY,
+    w * (1 + 2 * padX),
+    h * (1 + 2 * padY),
+  );
   return true;
 }
 const sheets = [
@@ -43,12 +88,24 @@ const sheets = [
   "dawn",
 ];
 const skies = new Map();
+// Keep detailed texture on the foreground. Soften each panorama only at
+// load time, and use a lower resolution backing store for the distant layer.
+function soften(image) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.naturalWidth * 0.62);
+  canvas.height = Math.round(image.naturalHeight * 0.62);
+  const c = canvas.getContext("2d");
+  c.filter = "blur(1.1px) saturate(72%)";
+  c.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 export function prepare(index) {
   const id = sheets[index];
   if (!skies.has(id)) {
     const image = new Image();
+    image.onload = () => skies.set(id, soften(image));
     image.src = new URL(id + ".webp", import.meta.url);
-    skies.set(id, image);
+    skies.set(id, null);
   }
   return skies.get(id);
 }
@@ -68,14 +125,14 @@ function prop(c, n, x, y, size) {
   const w = (size * width) / height;
   sprite(c, left, top, width, height, x - w / 2, y - size, w, size);
 }
-export function horizon(c, w, h, t, index, progress, scroll) {
+export function horizon(c, w, h, t, index, progress) {
   const theme = sheets[index],
     sheet = prepare(index);
   c.fillStyle = "#1d1c47";
   c.fillRect(0, 0, w, h);
-  if (ready(sheet)) {
-    const ratio = sheet.naturalWidth / sheet.naturalHeight;
-    const width = max(w * 1.22, h * ratio * 0.92);
+  if (sheet) {
+    const ratio = sheet.width / sheet.height;
+    const width = max(w * 1.22, h * ratio * 1.015);
     const y = (h - width / ratio) * 0.48;
     const pos =
       index === 0
@@ -87,36 +144,14 @@ export function horizon(c, w, h, t, index, progress, scroll) {
             : 0.08 + progress * 0.82;
     c.drawImage(sheet, (w - width) * pos, y, width, width / ratio);
   }
-  // Distant floating gardens move more slowly than the playable ledges.
-  c.save();
-  const span = max(380, w * 0.55);
-  for (let j = 0; j < 3; j++) {
-    const x =
-      ((j * span + scroll * -0.19 + 300000 * span) % (3 * span)) - span * 0.45;
-    const y = h * (0.67 + 0.104 * sin(j * 17)) + sin(t * 0.6 + j) * 5;
-    const size = span * (0.21 + 0.073 * cos(j * 9));
-    c.globalAlpha = 0.21;
-    prop(c, theme === "snow" ? 3 : 0, x, y, size * 0.88);
-    sprite(
-      c,
-      25,
-      70,
-      1485,
-      395,
-      x - size * 0.63,
-      y - size * 0.06,
-      size * 1.26,
-      size * 0.39,
-    );
-  }
-  c.restore();
   const g = c.createLinearGradient(0, 0, 0, h);
   for (const [p, color] of [
     [0, "#090b26d9"],
-    [0.13, "#0c0b2e63"],
-    [0.31, "#190d2821"],
-    [0.61, "#0e11352e"],
-    [0.82, "#100d3278"],
+    [0.14, "#0c0b2e71"],
+    [0.28, "#170e303f"],
+    [0.4, "#11113068"],
+    [0.65, "#0e11357a"],
+    [0.82, "#100d3296"],
     [1, "#09081ff7"],
   ])
     g.addColorStop(p, color);
@@ -124,7 +159,7 @@ export function horizon(c, w, h, t, index, progress, scroll) {
   c.fillRect(0, 0, w, h);
   if (theme === "snow") {
     const { oval } = draw(c);
-    for (let i = 0; i < 65; i++)
+    for (let i = 0; i < 33; i++)
       oval(
         (i * 131.25 + sin(t + i) * 13 + w) % w,
         (53 * i + t * (12 + (i % 5) * 8)) % h,
@@ -138,12 +173,21 @@ export function garden(c, p, t) {
   const { x, y, w, id } = p;
   if (!ready(atlas)) return false;
   if (id === 0 || (!p.type && w >= 320 && id % 3 === 0)) {
+    c.save();
+    c.globalAlpha = 0.68;
     prop(c, 0, x + (id ? 21 : -17), y + 3, id ? 136 : 192);
+    c.restore();
   } else if (!p.type && id % 3 === 1) {
-    prop(c, 3, x + w - 10, y + 4, 36 + 10 * sin(id));
+    c.save();
+    c.globalAlpha = 0.56;
+    prop(c, 3, x + w - 14, y + 4, 27 + 7 * sin(id));
+    c.restore();
   }
   const h = min(162, max(w * 0.43, 57));
+  const { line } = draw(c);
+  line("#0c0a25a6", 9, x + 1, y + 2, x + w - 1, y + 2);
   sprite(c, 20, 66, 1497, 395, x - 6, y - 0.138 * h, w + 12, h);
+  line("#ecff9aca", 2.3, x + 4, y, x + w - 4, y);
   return true;
 }
 export function marker(c, p, t, saved, last) {
@@ -254,6 +298,7 @@ export function obstacle(c, h, t, s) {
   if (kind === "beam" || kind === "jet") {
     const beam = kind === "beam";
     const active = beam ? beamOn(s, h) : h.height > 0;
+    box(x - 32, y - 9, 64, 20, 9, "#1a0b2b");
     box(x - 29, y - 6, 58, 14, 7, "#461f39", "#ffb65f", 2);
     oval(x, y - 4, 22, 5, active ? "#fff394" : "#802648");
     if (beam) {
@@ -264,6 +309,7 @@ export function obstacle(c, h, t, s) {
         sparkle(c, x, sy, 8, "#fffbc5");
       }
       if (active) {
+        line("#3a0a28", 15, x, y - 182, x, y - 4);
         line("#ff2f555a", 24, x, y - 182, x, y - 4);
         line(col, 10, x, y - 182, x, y - 4);
         line("#fff6b8", 3, x, y - 182, x, y - 4);

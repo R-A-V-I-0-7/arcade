@@ -6,7 +6,7 @@ import {
   phaseStep,
   switches,
   obstacle,
-} from "./theatre.js?v=lanterns";
+} from "./theatre.js?v=grip";
 import { draw } from "../shared/arc.js";
 import {
   clamp,
@@ -15,7 +15,7 @@ import {
   widthOf,
   hazards,
   solid,
-} from "./journey.js?v=lanterns";
+} from "./journey.js?v=grip";
 import { characters, names } from "./players.js?v=lanterns";
 import { friend, sparkle, heart } from "./travelers.js?v=lanterns";
 const { sin, cos, PI, abs, min, max } = Math;
@@ -362,7 +362,10 @@ function labels(c, s, players, positions, emotes, clock, x0, y0, z, w, h, low) {
     c.fillText(titles[i], 0, -5, bw - 8);
     if (show) {
       c.globalAlpha = clamp((2.2 - age) * 4, 0, 1);
-      c.translate(0, -45 - 3 * sin(age * 6));
+      // Keep bubbles beside the top controls on short screens.
+      const cramped = h <= 550 && y < 160 && x < w * 0.28;
+      const dx = cramped ? max(0, min(176, w * 0.29) + i * 48 - x) : 0;
+      c.translate(dx, max(h <= 550 ? 76 - y : 74 - y, -45 - 3 * sin(age * 6)));
       const size = 1 + 0.14 * Math.exp(-age * 4) * sin(age * 19);
       c.scale(size, size);
       box(-22, -21, 44, 42, 17, "#fff4e9", col, 2);
@@ -391,8 +394,22 @@ export function playfield(
     [a, b] = s.players;
   const narrow = w / h < 1.03,
     small = h <= 550;
-  const high = small ? 58 : narrow ? 163 : 108;
-  const low = small ? 94 : narrow ? 179 : 171;
+  // A high collectible on the next jump needs clearance under the HUD.
+  // Ease into the extra headroom using the same camera as the travelers.
+  let high = small ? 67 : narrow ? 158 : 115;
+  if (small) {
+    const mid = (a.x + b.x) / 2;
+    for (const [x, y] of s.room.stars) {
+      if (x < mid - 60 || x > mid + 410) continue;
+      const rise = min(a.y, b.y) - y;
+      high = max(high, 67 + clamp((rise - 150) * 0.54, 0, 24));
+    }
+  }
+  const low = small
+    ? Math.min(112, h * 0.29)
+    : narrow
+      ? clamp(h * 0.29, 220, 244)
+      : 184;
   const near = min(a.y, b.y),
     far = max(a.y, b.y);
   const span = max(140, h - high - low);
@@ -414,14 +431,18 @@ export function playfield(
   follow.h = h;
   const ease = (old, current, weight) =>
     snap ? current : old + (current - old) * weight;
+  follow.top = ease(follow.top, high + span * 0.52, 0.14);
   follow.x = ease(follow.x, center, 0.155);
   follow.y = ease(follow.y, targetY, 0.105);
   follow.z = ease(follow.z, scale, 0.19);
   const z = follow.z,
     x0 = w / 2 - follow.x * z,
-    y0 = high + span * 0.52 - follow.y * z;
-  horizon(c, w, h, t, chapter, clamp(follow.x / width, 0, 1), follow.x);
+    y0 = follow.top - follow.y * z;
+  horizon(c, w, h, t, chapter, clamp(follow.x / width, 0, 1));
+  c.save();
+  c.globalAlpha = 0.45;
   mist(c, w, h, t, chapter);
+  c.restore();
   c.save();
   c.translate(x0, y0);
   c.scale(z, z);
