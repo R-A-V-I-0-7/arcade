@@ -1,6 +1,6 @@
 import { token, connect, send } from "../shared/rooms.js";
 import { clamp } from "./journey.js?v=grip";
-import { profile, reaction, message } from "./players.js?v=lanterns";
+import { profile, reaction, message } from "./players.js?v=party";
 const alphabet = /^[A-HJ-NP-Z2-9]+$/;
 export function parseInvite(s) {
   const [room, ticket, ...rest] = s.split(".");
@@ -124,7 +124,7 @@ export function duet(invite, callbacks) {
       callbacks.ready(
         location.origin +
           location.pathname +
-          "?v=grip#play=" +
+          "?v=party#play=" +
           room +
           "." +
           ticket,

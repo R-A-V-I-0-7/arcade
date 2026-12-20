@@ -17,7 +17,7 @@
       fetchpriority="high"
     />
     <title>Just Us · Arcade</title>
-    <link rel="stylesheet" href="style.css?v=grip" />
+    <link rel="stylesheet" href="style.css?v=party" />
     <link rel="stylesheet" href="../shared/exit.css?view=1" />
     <script type="module" src="../shared/landscape.js"></script>
   </head>
@@ -33,6 +33,21 @@
         aria-label="Close game"
         title="Close game and return to arcade"
       ></a>
+      <button
+        id="hint"
+        aria-label="Hint"
+        aria-keyshortcuts="H"
+        aria-pressed="false"
+        aria-controls="guide"
+        title="Hint (H)"
+        hidden
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8zM10 21h4m-2-4v-5m-2-2 2 2 2-2"
+          />
+        </svg>
+      </button>
       <button id="sound" aria-label="Sound"></button>
       <button id="lock" aria-label="Lock Just Us" hidden>
         <svg viewBox="0 0 24 24">
@@ -76,11 +91,11 @@
         aria-label="Partner messages"
       ></div>
       <div id="reactions" role="group" hidden></div>
-      <div id="guide" role="status"></div>
+      <div id="guide" role="status" hidden></div>
       <div id="pad"></div>
       <div id="msg" role="status"></div>
     </main>
     <dialog id="modal" aria-labelledby="modalTitle"></dialog>
-    <script type="module" src="main.js?v=grip"></script>
+    <script type="module" src="main.js?v=party"></script>
   </body>
 </html>

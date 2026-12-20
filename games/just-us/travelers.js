@@ -1,5 +1,5 @@
 import { draw } from "../shared/arc.js";
-import { characters } from "./players.js?v=lanterns";
+import { characters } from "./players.js?v=party";
 const { sin, cos, abs } = Math;
 export function heart(c, x, y, z, col) {
   c.save();
@@ -37,15 +37,28 @@ export function sparkle(c, x, y, r, col) {
     y - 0.22 * r,
   );
 }
-const portraits = new Image();
-portraits.src = new URL("friends.webp", import.meta.url);
-export const portraitsReady = () =>
-  portraits.complete && portraits.naturalWidth > 0;
+// Each sheet is a two-by-two grid. The first four picks keep their original IDs.
+const sheets = ["friends.webp", "adventurers.webp"].map((file) => {
+  const image = new Image();
+  image.src = new URL(file, import.meta.url);
+  return image;
+});
+function sheetFor(i) {
+  return sheets[Math.floor(i / 4)];
+}
+export function onPortraitReady(i, paint) {
+  const image = sheetFor(i);
+  if (!image.complete) image.addEventListener("load", paint, { once: true });
+}
 const coats = [
   ["#fffdf1", "#ffdfc8", "#e38e8e", "#bc3668"],
   ["#78dcdf", "#3285a3", "#203368", "#085f65"],
   ["#ffe3a1", "#e39054", "#8c444d", "#a35415"],
   ["#e9befb", "#b574d5", "#582f81", "#63309c"],
+  ["#ffe5a8", "#fa9450", "#a73929", "#ac3a22"],
+  ["#dcfaff", "#429de0", "#173779", "#205f9e"],
+  ["#e9ffbc", "#66ba65", "#164633", "#286729"],
+  ["#fffef2", "#b59bfe", "#432376", "#533299"],
 ];
 // Local coordinates' origin is the feet, including in the character picker.
 export function friend(
@@ -60,7 +73,8 @@ export function friend(
   air = false,
   cheer = false,
 ) {
-  if (portraitsReady()) {
+  const portraits = sheetFor(i);
+  if (portraits.complete && portraits.naturalWidth) {
     const box = portraits.naturalWidth / 2;
     const step = run * abs(sin(10 * t)),
       size = r * (i === 0 ? 1.58 : 1.49);
@@ -74,7 +88,7 @@ export function friend(
     c.drawImage(
       portraits,
       box * (i % 2),
-      box * (i >> 1) + 2,
+      box * ((i % 4) >> 1) + 2,
       box,
       box - 4,
       -size * 0.55,

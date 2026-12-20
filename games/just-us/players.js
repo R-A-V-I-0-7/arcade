@@ -5,6 +5,10 @@ export const characters = [
   { name: "Mint", animal: "Kitten", color: "#65edd6" },
   { name: "Honey", animal: "Bear", color: "#ffc669" },
   { name: "Plum", animal: "Fox", color: "#d4a3ff" },
+  { name: "Sol", animal: "Red Panda", color: "#ff9951" },
+  { name: "Skye", animal: "Otter", color: "#80cbff" },
+  { name: "Fern", animal: "Raccoon", color: "#b0ed83" },
+  { name: "Luna", animal: "Owl", color: "#bcb1ff" },
 ];
 export const reactions = [
   ["❤️", "Red heart"],

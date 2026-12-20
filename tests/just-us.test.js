@@ -189,6 +189,26 @@ test("Password wrapping uses new randomness each time. A wrong password and dama
   );
 });
 
+test("Both partners can choose any of the eight travelers and keep their selection online", () => {
+  const roster = [
+    "Rose",
+    "Mint",
+    "Honey",
+    "Plum",
+    "Sol",
+    "Skye",
+    "Fern",
+    "Luna",
+  ];
+  for (const [pick, name] of roster.entries()) {
+    const pair = [0, 1].map((slot) => profile({ pick }, slot));
+    const received = JSON.parse(JSON.stringify(pair)).map(profile);
+    assert.deepEqual(names(received), [name + " 1", name + " 2"]);
+  }
+  for (const pick of [-1, roster.length, 1.5])
+    assert.equal(profile({ pick }, 1).pick, 1);
+});
+
 test("Both players can pick the same character without confusing their controls", () => {
   const pair = [profile({ pick: 3 }, 0), profile({ pick: 3 }, 1)];
   assert.deepEqual(names(pair), ["Plum 1", "Plum 2"]);

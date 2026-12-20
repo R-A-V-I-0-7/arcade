@@ -1,4 +1,4 @@
-import { prepare } from "./theatre.js?v=grip";
+import { prepare } from "./theatre.js?v=party";
 import { $, screenCanvas, soundscape } from "../shared/arc.js?view=1";
 import pack from "./pack.js?v=lanterns";
 import { seal, unseal, openLevels } from "./vault.js";
@@ -23,11 +23,11 @@ import {
   reactions,
   reaction,
   message,
-} from "./players.js?v=lanterns";
-import { friend, portraitsReady } from "./travelers.js?v=lanterns";
-import { scene, playfield } from "./scenery.js?v=grip";
-import { controls } from "./controls.js?v=grip";
-import { duet, parseInvite } from "./duet.js?v=grip";
+} from "./players.js?v=party";
+import { friend, onPortraitReady } from "./travelers.js?v=party";
+import { scene, playfield } from "./scenery.js?v=party";
+import { controls } from "./controls.js?v=party";
+import { duet, parseInvite } from "./duet.js?v=party";
 
 const store = "just-us.level-key.v1";
 const screen = screenCanvas($("world")),
@@ -36,7 +36,7 @@ const screen = screenCanvas($("world")),
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const active = () =>
   !!game && !modal.open && !game.won && !game.reset && !waiting;
-const input = controls(active, pause, react, say);
+const input = controls(active, pause, react, say, toggleHint);
 const defaults = () => [profile(null, 0), profile(null, 1)];
 let players = defaults(),
   ready = [false, false],
@@ -62,8 +62,7 @@ let connection = null,
   sentAxis = 0,
   waiting = false,
   guestFrame = null,
-  banner = "",
-  until = 0;
+  hintUntil = 0;
 let idle = performance.now(),
   serial = 0,
   confirmed = false;
@@ -84,9 +83,30 @@ function count(mask) {
   return total;
 }
 const guest = () => mode === "guest";
-function note(message, duration = 1.1) {
-  banner = message;
-  until = clock + duration;
+const hintDuration = 5.5;
+function hideHint() {
+  if (hintUntil) {
+    const elapsed = clock - (hintUntil - hintDuration);
+    // Keep a message readable for six visible seconds without changing its send time.
+    for (const item of chat) if (item) item.expires += elapsed;
+  }
+  hintUntil = 0;
+  $("chat").hidden = false;
+  $("guide").hidden = true;
+  $("hint").setAttribute("aria-pressed", "false");
+  label("guide", "");
+}
+function toggleHint() {
+  if (!active() || !$("reactions").hidden) return;
+  if (hintUntil) return hideHint();
+  // Take a snapshot so the advice stays still while the player reads.
+  letterUntil = 0;
+  hintUntil = clock + hintDuration;
+  $("letter").hidden = true;
+  $("chat").hidden = true;
+  $("guide").hidden = false;
+  label("guide", currentHint());
+  $("hint").setAttribute("aria-pressed", "true");
 }
 function button(title, fn, style = "") {
   const b = document.createElement("button");
@@ -129,11 +149,11 @@ function homeView(unlocked) {
   game = null;
   emotions = [];
   clearChat();
-  label("guide", "");
+  hideHint();
   guestFrame = null;
   waiting = false;
   $("home").hidden = false;
-  $("pause").hidden = $("hud").hidden = true;
+  $("hint").hidden = $("pause").hidden = $("hud").hidden = true;
   $("lock").hidden = !unlocked;
   $("name").className = unlocked ? "game" : "";
   $("name").innerHTML = unlocked
@@ -345,7 +365,7 @@ function choose(next) {
         friend(c, 68, 112, 65, n, 0, i ? -1 : 1);
       };
       paint();
-      if (!portraitsReady()) setTimeout(paint, 700);
+      onPortraitReady(n, paint);
       b.prepend(canvas);
       row.append(b);
     });
@@ -388,13 +408,15 @@ function say(i, value, fromPeer = false) {
   const body = message(value);
   if (!game || game.won || !body || (chat[i] && clock - chat[i].at < 0.4))
     return false;
+  hideHint();
+  letterUntil = 0;
   const entry = document.createElement("div"),
     name = document.createElement("strong");
   entry.style.setProperty("--color", characters[players[i].pick].color);
   name.textContent = names(players)[i];
   entry.append(name, document.createTextNode(body));
   chat[i]?.entry.remove();
-  chat[i] = { at: clock, entry };
+  chat[i] = { at: clock, expires: clock + 6, entry };
   $("chat").append(entry);
   if (!fromPeer) connection?.transmit({ type: "say", body, round });
   audio.note(645, 0.12, 0.04, 930);
@@ -409,7 +431,7 @@ function react(i, code, fromPeer = false) {
 }
 function guide(back) {
   const guide = document.createElement("div");
-  guide.innerHTML = `<p><b>Reach each lantern together.</b> Lanterns save your place as both travelers pass. A fall brings you both back with your stars. Meet at the heart arch to finish.</p>
+  guide.innerHTML = `<p><b>Reach each lantern together.</b> Lanterns save your place as both travelers pass. A fall brings you both back with your stars. Meet at the heart arch to finish. Tap the bulb or press H for a hint.</p>
   <p><b>One screen</b> · A/D to move and W to jump on the left. Use the arrow keys on the right. Tilt steers the left player. In Play both, use Swap or Q to switch. Ice and blue steps hold for the waiting traveler.</p>
   <p><b>Two screens</b> · Use either set of keys, tilt or tap. Use the smile for reactions and the speech bubble for short messages.</p>
   <p><b>Talk while playing</b> · Send a quick phrase or type up to 80 characters. Press Enter for chat, 1–8 for favorites. Hold Shift for player two on one keyboard. Messages fade away.</p>
@@ -533,7 +555,7 @@ function begin(next, room = levels[index]) {
   prepare(index);
   modal.close();
   $("home").hidden = true;
-  $("hud").hidden = $("pause").hidden = false;
+  $("hint").hidden = $("hud").hidden = $("pause").hidden = false;
   $("lock").hidden = guest();
   game = start(room);
 
@@ -542,8 +564,7 @@ function begin(next, room = levels[index]) {
   emotions = [];
   clearChat();
   follow = {};
-  banner = "";
-  until = 0;
+  hideHint();
   remote = neutral();
   lastSent = 0;
   sentAxis = 0;
@@ -554,7 +575,6 @@ function begin(next, room = levels[index]) {
   label("chapter", "Chapter " + String(index + 1).padStart(2, "0") + " / 09");
   label("heading", room.name);
   label("distance", "");
-  label("guide", room.hint);
   label("msg", "");
   label("letter", room.line);
   letterUntil = 0;
@@ -576,19 +596,18 @@ function begin(next, room = levels[index]) {
     const body = document.createElement("div");
     const intro = document.createElement("p");
     intro.textContent = room.line;
-    const hint = document.createElement("p");
-    hint.className = "tip";
-    hint.textContent =
-      index === 0
-        ? "Jump the gaps and meet at each lantern. Reach the heart arch together."
-        : room.hint.replace("the arch", "the lantern");
     const team = document.createElement("strong");
     team.textContent = names(players).join("  ♥  ");
-    body.append(team, intro, hint);
-    if (guest()) {
-      waiting = true;
-      hint.append(" Waiting for the host…");
+    body.append(team, intro);
+    if (guest() || index === 0) {
+      const tip = document.createElement("p");
+      tip.className = "tip";
+      tip.textContent = guest()
+        ? "Waiting for the host…"
+        : "Tap the bulb or press H for a hint.";
+      body.append(tip);
     }
+    if (guest()) waiting = true;
     dialog(
       room.name,
       "Chapter " +
@@ -708,8 +727,7 @@ function pause() {
     "A little pause",
     game.room.name,
     game.room.stops[game.checkpoint].line +
-      " " +
-      (guest() ? "The host can resume the game." : $("guide").textContent),
+      (guest() ? " The host can resume the game." : ""),
     actions,
     resume,
   );
@@ -775,32 +793,21 @@ function effect(e) {
   switch (e.type) {
     case "checkpoint":
       audio.chord([392, 494, 659, 988]);
-      note("Checkpoint saved", 1.25);
+      hideHint();
       break;
     case "return":
       follow = {};
       input.reset();
       remote = neutral();
-      note(
-        game.checkpoint
-          ? "Back at lantern " + game.checkpoint
-          : "Back at the start",
-        1.15,
-      );
+      hideHint();
       break;
     case "jet":
     case "beam":
     case "roller":
     case "pendulum":
-      note(
-        {
-          jet: "Wait for the flames to sink",
-          beam: "Keep one traveler on the first sun",
-          roller: "Jump as it rolls toward you",
-          pendulum: "Leap over the swinging rose",
-        }[e.type],
-        1.4,
-      );
+    case "thorn":
+    case "wisp":
+    case "fall":
       audio.note(510, 0.55, 0.066, 127);
       break;
     case "star":
@@ -817,32 +824,15 @@ function effect(e) {
       break;
     case "bridge":
       audio.chord([440, 554, 659, 880]);
-      note("Bridge lit!");
       break;
     case "win":
       audio.chord([392, 494, 587, 784, 988], 0.101);
-      note("Together!");
       break;
     case "rescue":
       audio.note(280, 0.49, 0.064, 996);
-      note("Back together");
       break;
     case "shatter":
       audio.note(720, 0.28, 0.05, 220);
-      break;
-    case "thorn":
-    case "wisp":
-      note(
-        e.type === "thorn"
-          ? "Jump over the thorns!"
-          : "Wait for the spark to rise",
-        1.65,
-      );
-      audio.note(510, 0.55, 0.066, 127);
-      break;
-    case "fall":
-      audio.note(510, 0.55, 0.067, 127);
-      note("Try again", 0.82);
       break;
   }
 }
@@ -895,7 +885,7 @@ function simulate(dt, now) {
     finish();
   }
 }
-function hud() {
+function currentHint() {
   const [a, b] = game.players;
   const down = [a, b].findIndex((p, i) => hanging(p, game.players[1 - i]));
   const room = game.room;
@@ -903,10 +893,6 @@ function hud() {
   const cue = room.cues.findLast((c) => x >= c.x) || room.cues[0];
   const stop = room.stops[game.checkpoint];
   const atEnd = game.checkpoint === room.stops.length - 1;
-  if ($("letter").textContent !== stop.line) {
-    label("letter", stop.line);
-    letterUntil = clock + 7;
-  }
   let hint = cue.hint;
   const gateId = room.gates.findIndex(
     (g, id) => id < stop.locks && !unlocked(game, id),
@@ -944,25 +930,35 @@ function hud() {
     ].includes(cue.name)
   )
     hint = "Bridge lit. Cross together.";
+  return hint;
+}
+function hud() {
+  const room = game.room,
+    stop = room.stops[game.checkpoint];
+  const x = Math.min(game.players[0].x, game.players[1].x);
+  if ($("letter").textContent !== stop.line) {
+    label("letter", stop.line);
+    letterUntil = clock + 5.5;
+  }
   label(
     "distance",
     "Lanterns " + game.checkpoint + " / " + (room.stops.length - 1),
   );
-  label("guide", hint);
   label("stars", "✦ " + count(game.gems) + " / " + room.stars.length);
   $("progress").value = Math.min(1, x / (widthOf(room) - 135));
   for (const [i, item] of chat.entries())
-    if (item && clock - item.at > 6) {
+    if (item && !hintUntil && clock > item.expires) {
       item.entry.remove();
       chat[i] = null;
     }
+  const interrupted = !active() || !$("reactions").hidden;
+  if (hintUntil && (clock >= hintUntil || interrupted)) hideHint();
   $("letter").hidden =
-    clock > letterUntil ||
-    game.won ||
-    !!game.reset ||
-    down >= 0 ||
+    interrupted ||
+    clock >= letterUntil ||
+    !!hintUntil ||
     !!$("chat").childElementCount;
-  label("msg", waiting ? "Host paused" : clock < until ? banner : "");
+  label("msg", waiting && !modal.open ? "Host paused" : "");
 }
 function frame(now) {
   const dt = Math.min(0.062, (now - last) / 1000);
@@ -999,6 +995,7 @@ function boot() {
   if (pass && /^[A-Za-z0-9_-]{43}$/.test(pass)) setup(pass);
   else if (invite) pair(invite);
 }
+$("hint").onclick = toggleHint;
 $("pause").onclick = pause;
 $("lock").onclick = lock;
 for (const e of ["keydown", "pointerdown", "pointermove"])

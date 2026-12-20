@@ -35,9 +35,11 @@ With the arcade running on port 8000 and Playwright and Chromium installed, run 
 
 ## Just Us
 
-[Two Hearts, One Controller](games/just-us/) follows two travelers on a journey to relight a lighthouse. Each player picks a bunny, kitten, bear or fox and can enter a nickname. Each of the nine chapters is a continuous route. Across the journey there are 48 lantern checkpoints and 171 stars. Pass a lantern together to save progress without stopping. A fall or hazard sends both travelers back to the last lit lantern, keeping stars and opened gates. Meet at the heart arch to finish. The pause menu lets you return to the last checkpoint or restart the chapter.
+[Two Hearts, One Controller](games/just-us/) follows two travelers on a journey to relight a lighthouse. Each player picks a bunny, kitten, bear, fox, red panda, otter, raccoon or owl and can enter a nickname. Each of the nine chapters is a continuous route. Across the journey there are 48 lantern checkpoints and 171 stars. Pass a lantern together to save progress without stopping. A fall or hazard sends both travelers back to the last lit lantern, keeping stars and opened gates. Meet at the heart arch to finish. The pause menu lets you return to the last checkpoint or restart the chapter.
 
 One partner must hold the first sun while the other crosses the beam to the far switch. Stand on your own numbered seal to unlock bridges together. Watch for rising fire, swinging weights, rolling brambles and disappearing steps. A grounded player anchors the thread. Press Jump while dangling to climb back up.
+
+Tap the lightbulb or press H for a hint about the current obstacle. Tap again to dismiss it. Hints stay on your screen and fade after a few seconds.
 
 On one screen, use A/D/W and the arrow keys or both sets of touch buttons. Tilt steers player one. In Play both, switch with Q or Swap. Ice and blue steps hold under the waiting traveler in this mode.
 

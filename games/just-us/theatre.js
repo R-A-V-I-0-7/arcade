@@ -6,7 +6,7 @@ import {
   solid,
   protectedStep,
 } from "./journey.js?v=grip";
-import { heart, sparkle } from "./travelers.js?v=lanterns";
+import { heart, sparkle } from "./travelers.js?v=party";
 const { sin, cos, PI, min, max } = Math;
 const atlas = new Image();
 atlas.src = new URL("garden.webp", import.meta.url);

@@ -8,7 +8,7 @@ import {
   reactions,
   moods,
   phrases,
-} from "./players.js?v=lanterns";
+} from "./players.js?v=party";
 
 const bindings = [
   ["KeyA", "KeyD", "KeyW"],
@@ -16,7 +16,7 @@ const bindings = [
 ];
 const commands = ["left", "right", "jump"];
 const arrows = ["m15 5-7 7 7 7", "m9 5 7 7-7 7", "M5 12l7-7 7 7M12 6v14"];
-export function controls(active, pause, react, say) {
+export function controls(active, pause, react, say, toggleHint) {
   const states = [playerInput(), playerInput()];
   const buttons = [[], []];
   const motion = tilt("just-us");
@@ -340,6 +340,7 @@ export function controls(active, pause, react, say) {
       if (index >= 0)
         update(mode === "shared" ? i : who, e.code, commands[index]);
     }
+    if (e.code === "KeyH" && palette.hidden) toggleHint();
     if (e.code === "KeyQ" && mode === "solo") show("solo", 1 - who);
   });
   window.addEventListener("keyup", (e) => releaseKey(e.code));

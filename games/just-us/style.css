@@ -105,6 +105,26 @@ nav button {
 nav a {
   margin-right: auto;
 }
+nav:has(#hint:not([hidden])) .screen-tools {
+  margin-right: 0;
+}
+nav #hint {
+  margin-right: auto;
+  color: var(--gold);
+}
+nav #hint[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--night);
+}
+@media (max-width: 385px) {
+  nav:has(#hint:not([hidden])) {
+    gap: 4px;
+  }
+  nav #hint {
+    width: 36px;
+    height: 36px;
+  }
+}
 nav #tilt {
   width: auto;
 }
@@ -1071,6 +1091,7 @@ dialog button {
   background: #0d1034a6;
   border: 1.5px solid #ffffff26;
   min-width: 0;
+  margin-top: 2px;
   padding: 5px 1px 7px;
   gap: 1px;
   font-size: 13px;
@@ -1082,7 +1103,7 @@ dialog button {
 }
 .cast canvas {
   display: block;
-  width: min(100%, 78px);
+  width: min(100%, 78px, 8dvh);
   height: auto;
 }
 .cast input {
@@ -1090,7 +1111,7 @@ dialog button {
   margin-top: 7px;
   min-height: 41px;
 }
-@media (min-width: 625px) {
+@media (min-width: 625px), (orientation: landscape) and (min-width: 540px) {
   dialog:has(.cast section + section) {
     width: min(740px, 95vw);
   }
@@ -1109,6 +1130,15 @@ dialog button {
   dialog button {
     margin-top: 3px;
   }
+}
+@media (max-height: 540px), (max-width: 624px) and (max-height: 924px) {
+  dialog:has(.cast) {
+    padding: 10px 14px;
+  }
+  dialog:has(.cast) h2 {
+    font-size: 24px;
+    margin: 2px 0 4px;
+  }
   dialog:has(.cast) > .primary {
     display: inline-flex;
     width: 58%;
@@ -1122,12 +1152,37 @@ dialog button {
   }
   .cast {
     margin: 4px auto 9px;
+    gap: 8px;
+  }
+  .cast button {
+    padding: 2px 1px;
+    font-size: 12px;
+  }
+  .cast section > div {
+    gap: 3px;
   }
   .cast canvas {
-    width: min(94%, 58px);
+    width: min(94%, clamp(32px, calc(20dvh - 78px), 74px));
   }
   .cast input {
     min-height: 37px;
     padding: 6px;
+  }
+}
+
+@media (max-height: 540px) {
+  .cast canvas {
+    width: min(94%, clamp(31px, calc(26dvh - 54px), 58px));
+  }
+  .cast button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 344px) {
+  dialog:has(.cast) > small {
+    display: none;
+  }
+  .cast input {
+    margin-top: 4px;
   }
 }

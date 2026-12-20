@@ -6,7 +6,7 @@ import {
   phaseStep,
   switches,
   obstacle,
-} from "./theatre.js?v=grip";
+} from "./theatre.js?v=party";
 import { draw } from "../shared/arc.js";
 import {
   clamp,
@@ -16,8 +16,8 @@ import {
   hazards,
   solid,
 } from "./journey.js?v=grip";
-import { characters, names } from "./players.js?v=lanterns";
-import { friend, sparkle, heart } from "./travelers.js?v=lanterns";
+import { characters, names } from "./players.js?v=party";
+import { friend, sparkle, heart } from "./travelers.js?v=party";
 const { sin, cos, PI, abs, min, max } = Math;
 const honey = "#ffe395";
 const load = (file) => {
