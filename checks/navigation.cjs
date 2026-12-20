@@ -99,15 +99,45 @@ async function checkMenus(page) {
     await page.waitForURL(base.href, { waitUntil: "commit" });
   }
 }
+async function checkDefaultDisplay(page) {
+  const touch = await page.evaluate(() => !!navigator.maxTouchPoints);
+  const fullscreen = () => page.evaluate(() => !!document.fullscreenElement);
+  if (!touch) return assert.equal(await fullscreen(), false);
+
+  // Chromium can enter fullscreen in CI, but the host has no rotating screen.
+  await page.waitForFunction(() => !!document.fullscreenElement);
+  await page.getByRole("button", { name: "Switch to portrait" }).tap();
+  await page.getByRole("button", { name: "Switch to landscape" }).waitFor();
+  assert(await fullscreen());
+  await page.getByRole("button", { name: "Exit fullscreen" }).tap();
+  await page.waitForFunction(() => !document.fullscreenElement);
+  assert.deepEqual(await page.evaluate(() => window.rotations), [
+    "landscape",
+    "portrait",
+    "unlock",
+  ]);
+}
 async function checkInfinite(page) {
   for (const [game, start, resume, modes, metric] of [
     ["powder", "#launch", "#launch", "#modes", "#panel p"],
     ["afterglow", "#start", "#resume", "#back", "#time"],
   ]) {
     await page.goto(new URL("games/" + game + "/", base).href);
+    if (game === "afterglow") {
+      await page.evaluate(() => {
+        window.rotations = [];
+        screen.orientation.lock = async (mode) => window.rotations.push(mode);
+        screen.orientation.unlock = () => window.rotations.push("unlock");
+      });
+    }
     await page.click("#infinite");
+    assert.equal(
+      await page.evaluate(() => !!document.fullscreenElement),
+      false,
+    );
     assert.equal(await page.getAttribute("#infinite", "aria-pressed"), "true");
     await page.click(start);
+    if (game === "afterglow") await checkDefaultDisplay(page);
     const distance = game === "afterglow" ? "#time" : "#hud";
     await page.waitForFunction(
       (selector) =>
@@ -136,6 +166,10 @@ async function checkInfinite(page) {
     assert.equal(await page.getAttribute("#standard", "aria-pressed"), "true");
     await page.click(start);
     await page.waitForSelector("#pause");
+    assert.equal(
+      await page.evaluate(() => !!document.fullscreenElement),
+      false,
+    );
     await page.waitForFunction(
       (selector) =>
         /(s$|GATE)/.test(document.querySelector(selector).textContent),

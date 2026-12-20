@@ -73,7 +73,7 @@ nav > .screen-tools {
   margin-right: 0;
   padding: 0;
 }
-.screen-tools button#landscape {
+.screen-tools button:is(#landscape, #rotate-view) {
   box-sizing: border-box;
   width: 40px;
   height: 40px;
@@ -98,6 +98,13 @@ nav > .screen-tools {
 #landscape span {
   color: inherit;
 }
+.screen-tools #rotate-view[hidden] {
+  display: none;
+}
+#rotate-view[data-next="portrait"] svg {
+  transform: rotate(90deg);
+}
+#rotate-view svg,
 #landscape svg {
   width: 21px;
   height: 21px;
@@ -122,6 +129,7 @@ button#landscape[aria-pressed="true"] {
   background: #adf6ec;
   color: #052b44;
 }
+#rotate-view:focus-visible,
 #landscape:focus-visible {
   outline: 3px solid #65e8ff;
   outline-offset: 2px;
@@ -149,7 +157,7 @@ button#landscape[aria-pressed="true"] {
   display: none;
 }
 @media (max-width: 570px), (max-height: 540px) {
-  .screen-tools button#landscape {
+  .screen-tools button:is(#landscape, #rotate-view) {
     width: 36px;
     height: 36px;
   }
@@ -164,5 +172,43 @@ button#landscape[aria-pressed="true"] {
     #landscape
     span {
     display: inline;
+  }
+}
+
+/* Keep both display actions icon-sized while the orientation toggle is available. */
+body .screen-tools #rotate-view:not([hidden]) + #landscape {
+  width: 36px;
+  padding: 0;
+}
+body .screen-tools #rotate-view:not([hidden]) + #landscape span {
+  display: none;
+}
+@media (max-width: 369px) {
+  :is(nav, header):has(#rotate-view:not([hidden])) {
+    left: 2%;
+    right: 2%;
+    gap: 3px;
+  }
+  .screen-tools:has(#rotate-view:not([hidden])) {
+    gap: 3px;
+  }
+  body
+    .screen-tools:has(#rotate-view:not([hidden]))
+    :is(.arcade-close, #landscape, #rotate-view),
+  nav:has(#rotate-view:not([hidden])) #hint {
+    width: 32px;
+    height: 32px;
+  }
+  :is(nav, header):has(#rotate-view:not([hidden])) #tilt {
+    padding-inline: 5px;
+    min-width: 42px;
+    max-width: 50px;
+    white-space: normal;
+    font-size: 11px;
+    line-height: 1;
+    padding-block: 4px;
+  }
+  header:has(#rotate-view:not([hidden])) .row button {
+    padding-inline: 6px;
   }
 }

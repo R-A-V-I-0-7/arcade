@@ -5,6 +5,7 @@ if (navigator.maxTouchPoints || matchMedia("(any-pointer: coarse)").matches)
 
 function install() {
   const root = document.documentElement;
+  const startSelector = root.dataset.landscapeStart;
   const current = () =>
     document.fullscreenElement || document.webkitFullscreenElement;
   const orientation = screen.orientation;
@@ -28,6 +29,19 @@ function install() {
   document.getElementById("full")?.remove();
   close.before(tools);
   tools.append(close, button);
+
+  // The rotation control occupies the same spot as the original landscape
+  // button. Keep the fullscreen exit beside it when native rotation works.
+  const turn = document.createElement("button");
+  turn.id = "rotate-view";
+  turn.type = "button";
+  turn.hidden = true;
+  turn.innerHTML = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="8" width="20" height="13" rx="3"/>
+      <path d="M18.5 13v3M5 5a9 9 0 0 1 12-1l1 1m0-4v4h-4"/>
+    </svg>`;
+  if (startSelector) button.before(turn);
 
   const notice = document.createElement("div");
   notice.id = "landscape-notice";
@@ -57,6 +71,7 @@ function install() {
   }
   function release() {
     clearTimeout(checkRotation);
+    turn.hidden = true;
     if (lock) {
       lock = null;
       try {
@@ -68,27 +83,54 @@ function install() {
     message("");
   }
   const wide = matchMedia("(orientation: landscape)");
-  function rotateHint() {
-    if (current() && !wide.matches)
-      message("Turn your phone sideways to play in landscape.");
+  function rotateHint(direction = "landscape") {
+    if (!current() || wide.matches === (direction === "landscape")) return;
+    message(
+      direction === "landscape"
+        ? "Turn your phone sideways to play in landscape."
+        : "Turn your phone upright to play in portrait.",
+    );
   }
-  async function rotate() {
-    if (!orientation?.lock) return rotateHint();
+  async function rotate(direction = "landscape") {
+    if (!orientation?.lock) return rotateHint(direction);
+    clearTimeout(checkRotation);
+    message("");
     // Also cover a browser accepting the lock without rotating the viewport.
-    checkRotation = setTimeout(rotateHint, 1300);
-    const attempt = {};
+    checkRotation = setTimeout(() => rotateHint(direction), 1300);
+    const attempt = { direction };
     lock = attempt;
     try {
-      await orientation.lock("landscape");
+      await orientation.lock(direction);
+      if (lock !== attempt || !current() || !startSelector) return;
+      const next = direction === "landscape" ? "portrait" : "landscape";
+      turn.dataset.next = next;
+      turn.title = "Switch to " + next;
+      turn.setAttribute("aria-label", turn.title);
+      turn.hidden = false;
     } catch {
       if (lock !== attempt) return;
-      clearTimeout(checkRotation);
-      lock = null;
-      rotateHint();
+      release();
+      rotateHint(direction);
     }
   }
+  turn.addEventListener("click", () => {
+    if (current() && !turn.hidden) rotate(turn.dataset.next);
+  });
 
-  button.addEventListener("click", async () => {
+  // Consume the default only on a game start. Capture handles a picker that
+  // removes its own buttons, including Ready on a guest's device.
+  function start(event) {
+    if (!event.target.closest?.(startSelector)) return;
+    document.removeEventListener("click", start, true);
+    if (!current()) toggleFullscreen();
+  }
+  if (startSelector) document.addEventListener("click", start, true);
+  button.addEventListener("click", () => {
+    document.removeEventListener("click", start, true);
+    toggleFullscreen();
+  });
+
+  async function toggleFullscreen() {
     if (busy) return;
     if (!request || !exit) {
       message(
@@ -114,12 +156,14 @@ function install() {
     } finally {
       busy = false;
     }
-  });
+  }
   for (const event of ["fullscreenchange", "webkitfullscreenchange"])
     document.addEventListener(event, sync);
   wide.addEventListener?.("change", () => {
-    if (wide.matches) message("");
-    else if (!lock) rotateHint();
+    if (lock) {
+      if (wide.matches === (lock.direction === "landscape")) message("");
+    } else if (wide.matches) message("");
+    else rotateHint();
   });
   window.addEventListener("pagehide", release);
   window.addEventListener("pageshow", sync);

@@ -8,7 +8,9 @@ Serve the project root with `python3 -m http.server 8000` and open http://localh
 
 The spotlight cycles through Afterglow, Going Under and Skyrend using the arrow buttons, dots or a swipe. Press / to search the library. Favorites are saved locally. Surprise me draws from the matching games or the full public library if there are no matches. Just Us sits at the bottom, outside the public game list.
 
-On touchscreens, tap Landscape beside the × to enter fullscreen and turn the game sideways. Tap the same button again to exit fullscreen and release the orientation lock. If your browser cannot rotate the screen, turn your phone sideways with auto-rotate enabled. If fullscreen is unavailable, you can keep playing in the browser.
+Two Hearts and Afterglow request landscape fullscreen on touchscreens when you confirm your pair, tap Ready or start a race. Tap the rotating phone beside × to switch between portrait and landscape on supported devices. The inward arrows exit fullscreen. Once you choose a view, later rounds respect it until you reload.
+
+In the other games, tap Landscape beside the × to enter fullscreen and turn the game sideways. Tap the same button again to exit fullscreen and release the orientation lock. If your browser cannot rotate the screen, turn your phone sideways with auto-rotate enabled. If fullscreen is unavailable, you can keep playing in the browser.
 
 During a game, tap Pause or press Escape, then choose How to play. Resume continues the same run. Select the × in the game header to return to the arcade. Leaving a room as host disconnects the other players. In Going Under the host controls the shared pause. Guests can read the guide while the match continues.
 

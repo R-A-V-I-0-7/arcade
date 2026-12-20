@@ -124,7 +124,7 @@ export function duet(invite, callbacks) {
       callbacks.ready(
         location.origin +
           location.pathname +
-          "?v=party#play=" +
+          "?v=wide#play=" +
           room +
           "." +
           ticket,

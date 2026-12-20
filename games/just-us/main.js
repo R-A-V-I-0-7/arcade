@@ -27,7 +27,7 @@ import {
 import { friend, onPortraitReady } from "./travelers.js?v=party";
 import { scene, playfield } from "./scenery.js?v=party";
 import { controls } from "./controls.js?v=party";
-import { duet, parseInvite } from "./duet.js?v=party";
+import { duet, parseInvite } from "./duet.js?v=wide";
 
 const store = "just-us.level-key.v1";
 const screen = screenCanvas($("world")),
@@ -394,7 +394,7 @@ function choose(next) {
     online ? "Two screens" : "One screen",
     panel,
     [
-      [online ? "Ready" : "Let’s go", go, "primary"],
+      [online ? "Ready" : "Let’s go", go, "primary start-game"],
       [online ? "Leave session" : "Back", back],
     ],
     back,
