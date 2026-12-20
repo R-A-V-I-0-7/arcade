@@ -449,9 +449,9 @@ progress::-moz-progress-bar {
 /* Each pad keeps a fixed hit area. Only the raised face moves. */
 #hud {
   --lift: max(
-    50px,
-    calc(5.2dvh + 16px),
-    calc(env(safe-area-inset-bottom) + 36px)
+    60px,
+    calc(5.2dvh + 26px),
+    calc(env(safe-area-inset-bottom) + 46px)
   );
   --rim: clamp(12px, 3vw, 52px);
   /* Move the pads inward independently of the emoji and chat buttons. */
@@ -746,9 +746,9 @@ progress::-moz-progress-bar {
 @media (max-height: 550px) {
   #hud {
     --lift: max(
-      41px,
-      calc(7.8dvh + 14px),
-      calc(env(safe-area-inset-bottom) + 30px)
+      51px,
+      calc(7.8dvh + 24px),
+      calc(env(safe-area-inset-bottom) + 40px)
     );
     --step: min(8.2vw, 17.5dvh, 78px);
     --gap: clamp(6px, 1.14vw, 12px);
